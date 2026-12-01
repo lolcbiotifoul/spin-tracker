@@ -1389,8 +1389,8 @@ function dashSide() {
     S2('cEV par spin') +
     T('cEV', 4, fmtS(per(ev), 1), cls(ev), '± ' + fmtN(ci95(C.map(t => t.ev)), 1) + ' (95 %)') +
     T('cEV ajusté', 5, fmtS(per(evA), 1), cls(evA), su ? fmtN(su) + ' setup' + (su > 1 ? 's' : '') + ' · <button class="lnk" data-act="goSetups">voir</button>' : 'aucun setup') +
-    T('Préflop', 6, fmtS(per(pre), 1), cls(pre), fmtP(hands ? nPre / hands * 100 : NaN) + ' des mains') +
-    T('Postflop', 7, fmtS(per(post), 1), cls(post), fmtP(hands ? (hands - nPre) / hands * 100 : NaN) + ' des mains') +
+    T('Préflop', 6, fmtS(per(pre), 1), cls(pre), fmtP(hands ? nPre / hands * 100 : NaN) + ' des mains · <button class="lnk" data-act="goKind" data-k="pf">voir</button>') +
+    T('Postflop', 7, fmtS(per(post), 1), cls(post), fmtP(hands ? (hands - nPre) / hands * 100 : NaN) + ' des mains · <button class="lnk" data-act="goKind" data-k="post">voir</button>') +
     T('3-way', 8, fmtS(per(ev - huEv), 1), cls(ev - huEv), 'à trois joueurs') +
     T('Heads-up', 9, fmtS(per(huEv), 1), cls(huEv), fmtS(hu.length ? huEv / hu.length : NaN, 1) + ' par HU joué') +
     '';
@@ -1543,7 +1543,7 @@ function viewReview() {
   if (S.ui.review === 'spins') return h + '<div class="grow"></div>' + filterBar() + '</div>' + viewSpins();
   h += '<select id="rvPos" aria-label="Position"><option value="all">Toutes positions</option>' + POSKEYS.map(k => '<option ' + (u.pos === k ? 'selected' : '') + '>' + k + '</option>').join('') + '</select>' +
     '<select id="rvProf" aria-label="Adversaire"><option value="all">Tous adversaires</option><option value="reg"' + (u.prof === 'reg' ? ' selected' : '') + '>vs Reg</option><option value="fish"' + (u.prof === 'fish' ? ' selected' : '') + '>vs Fish</option></select>' +
-    '<select id="rvKind" aria-label="Type de main">' + [['all', 'Toutes les mains'], ['allin', 'All-in avec cartes montrées'], ['sd', 'Showdown'], ['vpip', 'Mains jouées (VPIP)'], ['big', 'Gros pots (≥ 10 bb)'], ['setup', 'Setups préflop'], ['fav', 'Favoris']].map(([k, l]) => '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+    '<select id="rvKind" aria-label="Type de main">' + [['all', 'Toutes les mains'], ['allin', 'All-in avec cartes montrées'], ['sd', 'Showdown'], ['vpip', 'Mains jouées (VPIP)'], ['big', 'Gros pots (≥ 10 bb)'], ['pf', 'Coups préflop (finis avant le flop)'], ['pfai', 'All-in préflop du héros'], ['post', 'Coups postflop'], ['setup', 'Setups préflop'], ['fav', 'Favoris']].map(([k, l]) => '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '<button class="btn' + ((u.hf || []).length ? ' on-acc' : '') + '" data-hfopen="1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtres de mains' + ((u.hf || []).length ? ' (' + u.hf.length + ')' : '') + '</button>' +
     '<button class="btn small primary" data-act="replayList">▶ Rejouer la liste</button>' +
     (u.gid ? '<button class="chip on" data-act="clearGid">Spin du ' + fmtDate((S.tours.find(t => t.gid === u.gid) || {}).start || 0, true) + ' ✕</button>' : '') + '<div class="grow"></div>' + filterBar() + '</div>' + hfBarHtml();
@@ -1555,6 +1555,9 @@ function viewReview() {
   else if (u.kind === 'vpip') list = list.filter(x => x.pf[x.hero] && x.pf[x.hero].vpip);
   else if (u.kind === 'big') list = list.filter(x => x.pot >= 10 * x.bb);
   else if (u.kind === 'setup') list = list.filter(x => x.SU && x.SU.adj[x.hero] != null);
+  else if (u.kind === 'pf') list = list.filter(x => !x.post);
+  else if (u.kind === 'post') list = list.filter(x => x.post);
+  else if (u.kind === 'pfai') list = list.filter(x => x.acts.some(a => a.st === 0 && a.p === x.hero && a.ai));
   if (u.hf && u.hf.length) list = list.filter(x => hfMatch(x, u.hf));
   else if (u.kind === 'fav') list = list.filter(x => S.prefs.favs[x.id]);
   const sk = u.sort === 'ev' ? (x) => EVc(x, x.hero) : u.sort === 'net' ? (x) => NET(x, x.hero) : (x) => x.ts;
@@ -2646,7 +2649,7 @@ document.addEventListener('click', (e) => {
   else if (d.mt) { u.mtMode = d.mt; render(); }
   else if (d.act === 'hideBanner') { S.seedBanner = false; LS.set('st_banner_off', '1'); render(); }
   else if (d.act === 'clearGid') { u.rv.gid = null; render(); }
-  else if (d.act === 'goSetups') { S.ui.review = 'hands'; Object.assign(u.rv, { kind: 'setup', pos: 'all', prof: 'all', gid: null, page: 0 }); location.hash = 'review'; }
+  else if (d.act === 'goSetups' || d.act === 'goKind') { S.ui.review = 'hands'; Object.assign(u.rv, { kind: d.k || 'setup', pos: 'all', prof: 'all', gid: null, page: 0 }); location.hash = 'review'; }
   else if (d.act === 'copyHH') { try { navigator.clipboard.writeText($('#hhText').textContent).then(() => toast('Historique copié'), () => toast('Copie refusée par le navigateur')); } catch (er) { toast('Copie refusée par le navigateur'); } }
   else if (d.act === 'askClear') { $('#clearAsk').innerHTML = 'Sûr ? Toutes les mains seront supprimées. <button class="btn small danger" data-act="doClear">Oui, vider</button>'; }
   else if (d.act === 'doClear') { clearAll(); }
