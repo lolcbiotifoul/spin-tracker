@@ -119,7 +119,7 @@ function rpRender() {
     (h.E.adj && h.E.eq ? '<div class="note">All-in ' + ['préflop', 'flop', 'turn', 'river'][h.E.st] + ' · équités : ' + Object.keys(h.E.eq).map(n => esc(n) + ' ' + fmtP(h.E.eq[n] * 100, 1)).join(' · ') + '</div>' : '') +
     '<div class="note">Tapis de départ de ' + esc(hero) + ' : ' + fmtN(me ? me.stack : 0) + ' (' + fmtN(me ? me.stack / h.bb : 0, 1) + ' bb)</div>' +
     '<div class="rp-log" id="rpLog"></div>' +
-    '<div class="row"><button class="btn small star-btn" data-rp="fav">' + (S.prefs.favs[h.id] ? '★ Favori' : '☆ Ajouter aux favoris') + '</button><button class="btn small" data-rp="copy">Copier l\'historique</button>' + (t ? '<button class="btn small" data-rp="spin">Rejouer tout le spin</button>' : '') + '</div><pre id="hhText" style="display:none">' + esc(E.toText(h)) + '</pre></aside></div></div></div>';
+    '<div class="row"><button class="btn small star-btn" data-rp="fav">' + (S.prefs.favs[h.id] ? '★ Favori' : '☆ Ajouter aux favoris') + '</button><button class="btn small primary" data-rp="img">📷 Image de la main</button><button class="btn small" data-rp="copy">Copier l\'historique</button>' + (t ? '<button class="btn small" data-rp="spin">Rejouer tout le spin</button>' : '') + '</div><pre id="hhText" style="display:none">' + esc(E.toText(h)) + '</pre></aside></div></div></div>';
   $('#modalRoot').innerHTML = o;
   rpUpdate();
 }
@@ -141,6 +141,7 @@ function rpCmd(c) {
   else if (c === 'prevHand' || c === 'nextHand') { const pl = RP.playing; rpStop(); RP.idx = Math.max(0, Math.min(RP.list.length - 1, RP.idx + (c === 'nextHand' ? 1 : -1))); rpLoad(0); rpRender(); if (pl) { RP.playing = true; RP.timer = setTimeout(rpTick, 600); } return; }
   else if (c.startsWith('unit:')) { RP.unit = c.slice(5); rpRender(); return; }
   else if (c === 'fav') { const id = RP.h.id; if (S.prefs.favs[id]) delete S.prefs.favs[id]; else S.prefs.favs[id] = 1; savePrefs(); rpRender(); return; }
+  else if (c === 'img') { rpStop(); hxOpen(RP.h); return; }
   else if (c === 'copy') { try { navigator.clipboard.writeText($('#hhText').textContent).then(() => toast('Historique copié'), () => toast('Copie refusée par le navigateur')); } catch (e) { toast('Copie refusée par le navigateur'); } return; }
   else if (c === 'spin') { const t = S.tours.find(z => z.gid === RP.h.gid); if (t) openReplayer(t.hands, t.hands.indexOf(RP.h), 'Spin du ' + fmtDate(t.start, true)); return; }
   rpUpdate();
