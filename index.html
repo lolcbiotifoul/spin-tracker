@@ -2623,13 +2623,14 @@ function hfBarHtml() {
 }
 
 // ---------- Export a hand as a shareable image (Betclic-style card) ----------
-const HX = { h: null, unit: 'bb', anon: false, eq: true, url: null, blob: null };
+const HX = { h: null, unit: 'bb', anon: false, inc: false, eq: true, url: null, blob: null };
 const HX_CAT = ['Hauteur', 'Paire', 'Deux paires', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
 const HX_SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }, HX_COL = { s: '#5b6069', h: '#d2393f', d: '#2f6fd6', c: '#2a9a52' };
 const HX_POS = { BTN: 'Bouton', SB: 'SB', BB: 'BB' };
 function hxAmt(h, v) { return HX.unit === 'bb' ? fmtN(v / h.bb, Math.abs(v / h.bb) < 100 ? 1 : 0) + ' bb' : fmtN(v); }
 function hxName(h, n) {
-  if (!HX.anon || n === h.hero) return n;
+  if (n === h.hero) return HX.inc ? 'Hero' : n;
+  if (!HX.anon) return n;
   const opp = h.players.filter(p => p.name !== h.hero).map(p => p.name);
   return 'Adversaire ' + (opp.indexOf(n) + 1);
 }
@@ -2706,7 +2707,7 @@ function hxDraw(h) {
       x.font = F(500, 13); x.fillStyle = '#9aa0ad';
       x.fillText((h.gname || 'Spin & Rush') + ' · Buy-in ' + fmtN(h.bi || 0, (h.bi || 0) % 1 ? 2 : 0) + ' € · x' + (h.mult || '?'), W / 2, y + 50);
       x.font = F(400, 11.5); x.fillStyle = '#6f7582';
-      x.fillText(fmtDate(h.ts, true) + ' · Blindes ' + fmtN(h.sb) + '/' + fmtN(h.bb) + ' · ' + h.id, W / 2, y + 70);
+      x.fillText(HX.inc ? fmtDate(h.ts) + ' · Blindes ' + fmtN(h.sb) + '/' + fmtN(h.bb) : fmtDate(h.ts, true) + ' · Blindes ' + fmtN(h.sb) + '/' + fmtN(h.bb) + ' · ' + h.id, W / 2, y + 70);
       const hc = h.hole[me] || []; hxCard(x, hc[0], W - P - 52, y + 10, 24, 34); hxCard(x, hc[1], W - P - 26, y + 10, 24, 34);
     } else if (r.t === 'box0') { boxTop = y; }
     else if (r.t === 'player') {
@@ -2762,9 +2763,10 @@ async function hxBuild() {
   HX.url = HX.blob ? URL.createObjectURL(HX.blob) : cv.toDataURL('image/png');
   HX.dataUrl = cv.toDataURL('image/png');
 }
-function hxFileName() { const h = HX.h; return 'main-' + (h.id || 'spin').slice(-8) + '.png'; }
+function hxFileName() { const h = HX.h; return HX.inc ? 'main-poker.png' : 'main-' + (h.id || 'spin').slice(-8) + '.png'; }
 async function hxOpen(h) {
   HX.h = h; if (RP && RP.unit) HX.unit = RP.unit;
+  const sv = S.prefs.hx || {}; HX.inc = !!sv.inc; HX.anon = !!sv.anon; if (sv.eq != null) HX.eq = sv.eq;
   let root = document.getElementById('hxRoot'); if (!root) { root = document.createElement('div'); root.id = 'hxRoot'; document.body.appendChild(root); }
   await hxBuild(); hxRender();
 }
@@ -2775,6 +2777,7 @@ function hxRender() {
     '<div class="hx-head"><b>Image de la main</b><button class="fm-x" data-hx="close" aria-label="Fermer">✕</button></div>' +
     '<div class="hx-body"><div class="hx-prev"><img alt="Aperçu de la main" src="' + HX.dataUrl + '"></div>' +
     '<div class="hx-side"><div class="hx-opt"><span>Montants</span><span class="seg"><button class="' + (HX.unit === 'bb' ? 'on' : '') + '" data-hx="unit:bb">bb</button><button class="' + (HX.unit === 'chips' ? 'on' : '') + '" data-hx="unit:chips">chips</button></span></div>' +
+    '<label class="hx-chk"><input type="checkbox" data-hx="inc"' + (HX.inc ? ' checked' : '') + '> <span><b>Mode incognito</b> : ton pseudo devient « Hero », sans l\'ID de la main ni l\'heure</span></label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="anon"' + (HX.anon ? ' checked' : '') + '> Masquer les pseudos des adversaires</label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="eq"' + (HX.eq ? ' checked' : '') + '> Afficher l\'équité au tapis</label>' +
     '<div class="hx-btns"><button class="btn primary" data-hx="dl">Télécharger l\'image</button><button class="btn" data-hx="copy">Copier l\'image</button>' + (canShare ? '<button class="btn" data-hx="share">Partager…</button>' : '') + '</div>' +
@@ -2787,7 +2790,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'bg') { if (e.target === t) hxClose(); return; }
   if (a === 'close') return hxClose();
   if (a.startsWith('unit:')) { HX.unit = a.slice(5); await hxBuild(); return hxRender(); }
-  if (a === 'anon' || a === 'eq') { HX[a] = t.checked; await hxBuild(); return hxRender(); }
+  if (a === 'anon' || a === 'eq' || a === 'inc') { HX[a] = t.checked; S.prefs.hx = { inc: HX.inc, anon: HX.anon, eq: HX.eq }; savePrefs(); await hxBuild(); return hxRender(); }
   if (a === 'dl') {
     // inside a Claude artifact, files go through the platform's downloads capability
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
