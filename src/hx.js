@@ -164,7 +164,12 @@ document.addEventListener('click', async (e) => {
   if (a === 'close') return hxClose();
   if (a.startsWith('unit:')) { HX.unit = a.slice(5); await hxBuild(); return hxRender(); }
   if (a === 'anon' || a === 'eq') { HX[a] = t.checked; await hxBuild(); return hxRender(); }
-  if (a === 'dl') { const l = document.createElement('a'); l.href = HX.dataUrl; l.download = hxFileName(); document.body.appendChild(l); l.click(); l.remove(); toast('Image téléchargée'); return; }
+  if (a === 'dl') {
+    // inside a Claude artifact, files go through the platform's downloads capability
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename: hxFileName(), data: HX.blob }); toast('Image enregistrée'); } catch (err) { if (err && err.code !== 'declined') toast('Téléchargement impossible ici : utilise « Copier l\'image »'); } return; }
+    const l = document.createElement('a'); l.href = HX.dataUrl; l.download = hxFileName(); document.body.appendChild(l); l.click(); l.remove(); toast('Image téléchargée'); return;
+  }
   if (a === 'copy') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': HX.blob })]); toast('Image copiée : colle-la où tu veux'); } catch (err) { toast('Copie refusée par le navigateur : utilise « Télécharger »'); } return; }
   if (a === 'share') { try { await navigator.share({ files: [new File([HX.blob], hxFileName(), { type: 'image/png' })], title: 'Main de poker' }); } catch (err) { /* cancelled */ } return; }
 }, true);
