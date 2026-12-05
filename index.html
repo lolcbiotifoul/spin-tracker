@@ -2623,7 +2623,7 @@ function hfBarHtml() {
 }
 
 // ---------- Export a hand as a shareable image (Betclic-style card) ----------
-const HX = { h: null, unit: 'bb', anon: false, inc: false, eq: true, url: null, blob: null };
+const HX = { h: null, unit: 'bb', anon: false, inc: false, hide: false, eq: true, url: null, blob: null };
 const HX_CAT = ['Hauteur', 'Paire', 'Deux paires', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
 const HX_SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }, HX_COL = { s: '#5b6069', h: '#d2393f', d: '#2f6fd6', c: '#2a9a52' };
 const HX_POS = { BTN: 'Bouton', SB: 'SB', BB: 'BB' };
@@ -2681,8 +2681,9 @@ function hxModel(h) {
   return rows;
 }
 function hxRR(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
-function hxCard(x, c, X, Y, w, hgt, dim) {
+function hxCard(x, c, X, Y, w, hgt, dim, back) {
   x.save(); if (dim) x.globalAlpha = 0.45;
+  if (back) { hxRR(x, X, Y, w, hgt, 4); x.fillStyle = '#3a4152'; x.fill(); x.strokeStyle = '#596276'; x.lineWidth = 1; hxRR(x, X + 3, Y + 3, w - 6, hgt - 6, 2); x.stroke(); x.restore(); return; }
   hxRR(x, X, Y, w, hgt, 4); x.fillStyle = c ? HX_COL[c[1]] : '#2a2d35'; x.fill();
   if (c) { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     x.font = '700 ' + Math.round(hgt * 0.42) + 'px Inter, system-ui, sans-serif'; x.fillText(c[0] === 'T' ? '10' : c[0], X + w / 2, Y + hgt * 0.5);
@@ -2737,9 +2738,10 @@ function hxDraw(h) {
       hxRR(x, P + 4, y + 3, W - 2 * P - 8, r.hh - 6, 8); x.fillStyle = win ? '#2b3040' : '#232734'; x.fill();
       if (win) { x.strokeStyle = '#cfd3dc'; x.lineWidth = 1.2; x.stroke(); }
       x.fillStyle = '#fff'; x.font = F(700, 13); x.fillText(hxName(h, n), P + 14, y + 18);
-      const hc = h.hole[n] || []; hxCard(x, hc[0], P + 14, y + 27, 21, 28, !shownAt(n)); hxCard(x, hc[1], P + 37, y + 27, 21, 28, !shownAt(n));
-      x.fillStyle = '#c8cbd2'; x.font = F(600, 12); x.fillText(hxHandName(hc, h.board) || '—', P + 74, y + 41);
-      const eqOn = HX.eq && h.E && h.E.adj && h.E.eq && h.E.eq[n] != null;
+      const hc = h.hole[n] || [], hid = HX.hide && n !== me;
+      hxCard(x, hc[0], P + 14, y + 27, 21, 28, !hid && !shownAt(n), hid); hxCard(x, hc[1], P + 37, y + 27, 21, 28, !hid && !shownAt(n), hid);
+      x.fillStyle = hid ? '#8a8f9a' : '#c8cbd2'; x.font = F(600, 12); x.fillText(hid ? 'Cartes cachées' : hxHandName(hc, h.board) || '—', P + 74, y + 41);
+      const eqOn = HX.eq && !(HX.hide && n !== me) && h.E && h.E.adj && h.E.eq && h.E.eq[n] != null;
       x.textAlign = 'right'; x.font = F(700, 13.5); x.fillStyle = win ? '#22c55e' : '#8a8f9a';
       x.fillText(win ? '+' + hxAmt(h, won) : 'Perdu', W - P - 16, y + (eqOn ? 24 : r.hh / 2));
       if (eqOn) { x.fillStyle = '#8a8f9a'; x.font = F(500, 11.5); x.fillText(fmtN(h.E.eq[n] * 100, 0) + ' % au tapis', W - P - 16, y + 43); }
@@ -2756,9 +2758,12 @@ function hxDraw(h) {
   return cv;
 }
 async function hxBuild() {
+  const seq = HX.seq = (HX.seq || 0) + 1;
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
-  const cv = hxDraw(HX.h);
-  HX.blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (seq !== HX.seq || !HX.h) return;
+  const cv = hxDraw(HX.h), blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (seq !== HX.seq) return;
+  HX.blob = blob;
   if (HX.url) URL.revokeObjectURL(HX.url);
   HX.url = HX.blob ? URL.createObjectURL(HX.blob) : cv.toDataURL('image/png');
   HX.dataUrl = cv.toDataURL('image/png');
@@ -2766,7 +2771,7 @@ async function hxBuild() {
 function hxFileName() { const h = HX.h; return HX.inc ? 'main-poker.png' : 'main-' + (h.id || 'spin').slice(-8) + '.png'; }
 async function hxOpen(h) {
   HX.h = h; if (RP && RP.unit) HX.unit = RP.unit;
-  const sv = S.prefs.hx || {}; HX.inc = !!sv.inc; HX.anon = !!sv.anon; if (sv.eq != null) HX.eq = sv.eq;
+  const sv = S.prefs.hx || {}; HX.inc = !!sv.inc; HX.anon = !!sv.anon; HX.hide = !!sv.hide; if (sv.eq != null) HX.eq = sv.eq;
   let root = document.getElementById('hxRoot'); if (!root) { root = document.createElement('div'); root.id = 'hxRoot'; document.body.appendChild(root); }
   await hxBuild(); hxRender();
 }
@@ -2778,6 +2783,7 @@ function hxRender() {
     '<div class="hx-body"><div class="hx-prev"><img alt="Aperçu de la main" src="' + HX.dataUrl + '"></div>' +
     '<div class="hx-side"><div class="hx-opt"><span>Montants</span><span class="seg"><button class="' + (HX.unit === 'bb' ? 'on' : '') + '" data-hx="unit:bb">bb</button><button class="' + (HX.unit === 'chips' ? 'on' : '') + '" data-hx="unit:chips">chips</button></span></div>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="inc"' + (HX.inc ? ' checked' : '') + '> <span><b>Mode incognito</b> : ton pseudo devient « Hero », sans l\'ID de la main ni l\'heure</span></label>' +
+    '<label class="hx-chk"><input type="checkbox" data-hx="hide"' + (HX.hide ? ' checked' : '') + '> Cacher les cartes des adversaires</label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="anon"' + (HX.anon ? ' checked' : '') + '> Masquer les pseudos des adversaires</label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="eq"' + (HX.eq ? ' checked' : '') + '> Afficher l\'équité au tapis</label>' +
     '<div class="hx-btns"><button class="btn primary" data-hx="dl">Télécharger l\'image</button><button class="btn" data-hx="copy">Copier l\'image</button>' + (canShare ? '<button class="btn" data-hx="share">Partager…</button>' : '') + '</div>' +
@@ -2790,7 +2796,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'bg') { if (e.target === t) hxClose(); return; }
   if (a === 'close') return hxClose();
   if (a.startsWith('unit:')) { HX.unit = a.slice(5); await hxBuild(); return hxRender(); }
-  if (a === 'anon' || a === 'eq' || a === 'inc') { HX[a] = t.checked; S.prefs.hx = { inc: HX.inc, anon: HX.anon, eq: HX.eq }; savePrefs(); await hxBuild(); return hxRender(); }
+  if (t.type === 'checkbox') return; // handled on change
   if (a === 'dl') {
     // inside a Claude artifact, files go through the platform's downloads capability
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
@@ -2801,6 +2807,12 @@ document.addEventListener('click', async (e) => {
   if (a === 'share') { try { await navigator.share({ files: [new File([HX.blob], hxFileName(), { type: 'image/png' })], title: 'Main de poker' }); } catch (err) { /* cancelled */ } return; }
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && HX.h) { e.stopPropagation(); hxClose(); } }, true);
+// option checkboxes: update the preview in place
+document.addEventListener('change', async (e) => {
+  const t = e.target; if (!HX.h || !t.dataset || !['anon', 'eq', 'inc', 'hide'].includes(t.dataset.hx)) return;
+  HX[t.dataset.hx] = t.checked; S.prefs.hx = { inc: HX.inc, anon: HX.anon, eq: HX.eq, hide: HX.hide }; savePrefs();
+  await hxBuild(); const img = document.querySelector('.hx-prev img'); if (img && HX.dataUrl) img.src = HX.dataUrl;
+});
 
 // ---------- render & events ----------
 const VIEWS = { tableau: viewDashboard, joueurs: viewPlayers, review: viewReview, leaks: viewLeaks, imports: viewImports, reglages: viewSettings };
