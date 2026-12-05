@@ -2623,7 +2623,7 @@ function hfBarHtml() {
 }
 
 // ---------- Export a hand as a shareable image (Betclic-style card) ----------
-const HX = { h: null, unit: 'bb', anon: false, inc: false, hide: false, eq: true, url: null, blob: null };
+const HX = { h: null, unit: 'bb', anon: false, inc: false, hide: false, nores: false, eq: true, url: null, blob: null };
 const HX_CAT = ['Hauteur', 'Paire', 'Deux paires', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
 const HX_SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }, HX_COL = { s: '#5b6069', h: '#d2393f', d: '#2f6fd6', c: '#2a9a52' };
 const HX_POS = { BTN: 'Bouton', SB: 'SB', BB: 'BB' };
@@ -2674,7 +2674,7 @@ function hxModel(h) {
   } else {
     rows.push({ t: 'gap', hh: 10 });
     const w = Object.keys(h.won)[0];
-    rows.push({ t: 'note', txt: (w ? hxName(h, w) + ' remporte ' + hxAmt(h, h.won[w]) : 'Fin de la main') + ' sans abattage', hh: 30 });
+    rows.push({ t: 'note', txt: HX.nores ? 'Fin de la main sans abattage' : (w ? hxName(h, w) + ' remporte ' + hxAmt(h, h.won[w]) : 'Fin de la main') + ' sans abattage', hh: 30 });
   }
   rows.push({ t: 'gap', hh: 8 });
   rows.push({ t: 'foot', hh: 54 });
@@ -2704,7 +2704,7 @@ function hxDraw(h) {
     x.textBaseline = 'middle'; x.textAlign = 'left';
     if (r.t === 'head') {
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = F(700, 18);
-      x.fillText(HX.unit === 'bb' ? fmtS(net / bb, 1) + ' bb' : fmtS(net), W / 2, y + 26);
+      x.fillText(HX.nores ? 'Main à analyser' : HX.unit === 'bb' ? fmtS(net / bb, 1) + ' bb' : fmtS(net), W / 2, y + 26);
       x.font = F(500, 13); x.fillStyle = '#9aa0ad';
       x.fillText((h.gname || 'Spin & Rush') + ' · Buy-in ' + fmtN(h.bi || 0, (h.bi || 0) % 1 ? 2 : 0) + ' € · x' + (h.mult || '?'), W / 2, y + 50);
       x.font = F(400, 11.5); x.fillStyle = '#6f7582';
@@ -2734,23 +2734,23 @@ function hxDraw(h) {
     } else if (r.t === 'note') {
       x.fillStyle = '#8a8f9a'; x.font = F(500, 12); x.fillText(r.txt, P + 14, y + r.hh / 2);
     } else if (r.t === 'sd') {
-      const n = r.n, won = h.won[n] || 0, win = won > 0;
+      const n = r.n, won = h.won[n] || 0, win = won > 0 && !HX.nores;
       hxRR(x, P + 4, y + 3, W - 2 * P - 8, r.hh - 6, 8); x.fillStyle = win ? '#2b3040' : '#232734'; x.fill();
       if (win) { x.strokeStyle = '#cfd3dc'; x.lineWidth = 1.2; x.stroke(); }
       x.fillStyle = '#fff'; x.font = F(700, 13); x.fillText(hxName(h, n), P + 14, y + 18);
       const hc = h.hole[n] || [], hid = HX.hide && n !== me;
       hxCard(x, hc[0], P + 14, y + 27, 21, 28, !hid && !shownAt(n), hid); hxCard(x, hc[1], P + 37, y + 27, 21, 28, !hid && !shownAt(n), hid);
       x.fillStyle = hid ? '#8a8f9a' : '#c8cbd2'; x.font = F(600, 12); x.fillText(hid ? 'Cartes cachées' : hxHandName(hc, h.board) || '—', P + 74, y + 41);
-      const eqOn = HX.eq && !(HX.hide && n !== me) && h.E && h.E.adj && h.E.eq && h.E.eq[n] != null;
+      const eqOn = HX.eq && !HX.nores && !(HX.hide && n !== me) && h.E && h.E.adj && h.E.eq && h.E.eq[n] != null;
       x.textAlign = 'right'; x.font = F(700, 13.5); x.fillStyle = win ? '#22c55e' : '#8a8f9a';
-      x.fillText(win ? '+' + hxAmt(h, won) : 'Perdu', W - P - 16, y + (eqOn ? 24 : r.hh / 2));
+      if (!HX.nores) x.fillText(win ? '+' + hxAmt(h, won) : 'Perdu', W - P - 16, y + (eqOn ? 24 : r.hh / 2));
       if (eqOn) { x.fillStyle = '#8a8f9a'; x.font = F(500, 11.5); x.fillText(fmtN(h.E.eq[n] * 100, 0) + ' % au tapis', W - P - 16, y + 43); }
     } else if (r.t === 'foot') {
       x.strokeStyle = '#2c3140'; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + 6); x.lineTo(W - P, y + 6); x.stroke();
       x.font = F(600, 12.5); x.fillStyle = '#c8cbd2';
       let t = 'Résultat ' + hxName(h, me) + ' : ' + (HX.unit === 'bb' ? fmtS(net / bb, 1) + ' bb' : fmtS(net));
       if (h.E && h.E.adj) { const ev = h.E.ev[me] || 0; t += ' · cEV ' + (HX.unit === 'bb' ? fmtS(ev / bb, 1) + ' bb' : fmtS(ev)); }
-      x.fillText(t, P, y + 28);
+      if (!HX.nores) x.fillText(t, P, y + 28);
       x.textAlign = 'right'; x.fillStyle = '#f59e0b'; x.font = F(700, 12.5); x.fillText('⚡ Spin Tracker', W - P, y + 28);
     } else if (r.t === 'sep') { /* spacing */ }
     y += r.hh;
@@ -2771,7 +2771,7 @@ async function hxBuild() {
 function hxFileName() { const h = HX.h; return HX.inc ? 'main-poker.png' : 'main-' + (h.id || 'spin').slice(-8) + '.png'; }
 async function hxOpen(h) {
   HX.h = h; if (RP && RP.unit) HX.unit = RP.unit;
-  const sv = S.prefs.hx || {}; HX.inc = !!sv.inc; HX.anon = !!sv.anon; HX.hide = !!sv.hide; if (sv.eq != null) HX.eq = sv.eq;
+  const sv = S.prefs.hx || {}; HX.inc = !!sv.inc; HX.anon = !!sv.anon; HX.hide = !!sv.hide; HX.nores = !!sv.nores; if (sv.eq != null) HX.eq = sv.eq;
   let root = document.getElementById('hxRoot'); if (!root) { root = document.createElement('div'); root.id = 'hxRoot'; document.body.appendChild(root); }
   await hxBuild(); hxRender();
 }
@@ -2784,6 +2784,7 @@ function hxRender() {
     '<div class="hx-side"><div class="hx-opt"><span>Montants</span><span class="seg"><button class="' + (HX.unit === 'bb' ? 'on' : '') + '" data-hx="unit:bb">bb</button><button class="' + (HX.unit === 'chips' ? 'on' : '') + '" data-hx="unit:chips">chips</button></span></div>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="inc"' + (HX.inc ? ' checked' : '') + '> <span><b>Mode incognito</b> : ton pseudo devient « Hero », sans l\'ID de la main ni l\'heure</span></label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="hide"' + (HX.hide ? ' checked' : '') + '> Cacher les cartes des adversaires</label>' +
+    '<label class="hx-chk"><input type="checkbox" data-hx="nores"' + (HX.nores ? ' checked' : '') + '> Cacher qui a gagné le coup (gains, équités, résultat)</label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="anon"' + (HX.anon ? ' checked' : '') + '> Masquer les pseudos des adversaires</label>' +
     '<label class="hx-chk"><input type="checkbox" data-hx="eq"' + (HX.eq ? ' checked' : '') + '> Afficher l\'équité au tapis</label>' +
     '<div class="hx-btns"><button class="btn primary" data-hx="dl">Télécharger l\'image</button><button class="btn" data-hx="copy">Copier l\'image</button>' + (canShare ? '<button class="btn" data-hx="share">Partager…</button>' : '') + '</div>' +
@@ -2809,8 +2810,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && HX.h) { e.stopPropagation(); hxClose(); } }, true);
 // option checkboxes: update the preview in place
 document.addEventListener('change', async (e) => {
-  const t = e.target; if (!HX.h || !t.dataset || !['anon', 'eq', 'inc', 'hide'].includes(t.dataset.hx)) return;
-  HX[t.dataset.hx] = t.checked; S.prefs.hx = { inc: HX.inc, anon: HX.anon, eq: HX.eq, hide: HX.hide }; savePrefs();
+  const t = e.target; if (!HX.h || !t.dataset || !['anon', 'eq', 'inc', 'hide', 'nores'].includes(t.dataset.hx)) return;
+  HX[t.dataset.hx] = t.checked; S.prefs.hx = { inc: HX.inc, anon: HX.anon, eq: HX.eq, hide: HX.hide, nores: HX.nores }; savePrefs();
   await hxBuild(); const img = document.querySelector('.hx-prev img'); if (img && HX.dataUrl) img.src = HX.dataUrl;
 });
 
