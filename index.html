@@ -313,6 +313,18 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .dt .s b { font-weight: 600; }
 .dfoot { grid-column: 1 / -1; font-size: 12px; color: #8a8a8a; text-align: center; padding: 6px 0 0; }
 .lnk { border: 0; background: none; padding: 0; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.pospan { flex: none; }
+.pospan h3 .help { margin-left: 8px; }
+.prow { display: grid; grid-template-columns: 130px minmax(120px, 1fr) 64px 150px; align-items: center; gap: 14px; padding: 7px 4px; }
+.prow + .prow { border-top: 1px solid rgba(255,255,255,.04); }
+.prow .pl { font-weight: 600; } .prow .pl small { color: var(--muted); font-weight: 400; }
+.pbar { position: relative; height: 14px; background: rgba(255,255,255,.04); border-radius: 3px; }
+.pbar .z { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,.25); }
+.pbar b { position: absolute; top: 0; bottom: 0; border-radius: 2px; } .pbar b.g { background: #22c55e; } .pbar b.r { background: #ef4444; }
+.pbar .rf { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #ece8df; opacity: .75; border-radius: 1px; }
+.prow .pv { text-align: right; font: 700 17px var(--display); }
+.prow .pr { color: var(--muted); font-size: 13px; text-align: right; } .prow .pr small { display: block; font-size: 11px; opacity: .75; }
+@media (max-width: 700px) { .prow { grid-template-columns: 90px 1fr 50px; } .prow .pr { grid-column: 2 / 4; text-align: left; } }
 .dchart { display: flex; flex-direction: column; }
 .dchart .chart-wrap { flex: 1 1 auto; height: auto; min-height: 300px; }
 @media (max-height: 820px) { .kpi { padding: 6px 14px; } .kpi .v { font-size: 20px; } .dt { padding: 3px 10px 4px; } .dsec { margin-top: 2px; } .dside { gap: 5px; } }
@@ -1376,7 +1388,7 @@ function viewDashboard() {
   const u = S.ui;
   let h = kpis() + '<div class="bar"><div class="seg">' + [['chips', 'Chips gagnés'], ['br', 'Bankroll'], ['multi', 'Multiplicateurs'], ['stats', 'Stats']].map(([k, l]) => '<button class="' + (u.dash === k ? 'on' : '') + '" data-dash="' + k + '">' + l + '</button>').join('') + '</div><div class="grow"></div>' + filterBar() + '</div>';
   if (!F.H.length) return h + emptyState();
-  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>';
+  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>' + posPanel();
   else if (u.dash === 'multi') h += viewMulti() + '<div class="bar">' + rbCtl() + '</div>';
   else h += viewStats() + '<div class="bar">' + rbCtl() + '</div>';
   return h;
@@ -1408,6 +1420,38 @@ function dashSide() {
     T('Heads-up', 9, fmtS(per(huEv), 1), cls(huEv), fmtS(hu.length ? huEv / hu.length : NaN, 1) + ' par HU joué') +
     '';
 }
+// cEV by position as a share of the spin, with a reference = your total cEV split like the average player's
+// (shares measured on another tracker: they scale with the total cEV, they are not fixed values)
+const POS_REF = [['BTN', 'Bouton', '', 0.4568], ['SB3', 'SB', '3-way', 0.0567], ['BB3', 'BB', '3-way', 0.0048], ['SBH', 'SB', 'HU', 0.3463], ['BBH', 'BB', 'HU', 0.1354]];
+function posBucket(h) {
+  const p = (h.players.find(x => x.hero) || {}).pos; if (!p) return null;
+  if (h.n === 3) return p === 'BTN' ? 'BTN' : p === 'SB' ? 'SB3' : p === 'BB' ? 'BB3' : null;
+  if (h.n === 2) return p === 'BB' ? 'BBH' : 'SBH';
+  return null;
+}
+function posPanel() {
+  const C = F.C, n = C.length; if (!n) return '';
+  const A = {}; for (const [k] of POS_REF) A[k] = [];
+  let tot = 0;
+  for (const t of C) {
+    const s = {}; for (const [k] of POS_REF) s[k] = 0;
+    for (const h of t.hands) { const b = posBucket(h); if (b) s[b] += EVc(h, t.hero); }
+    for (const [k] of POS_REF) A[k].push(s[k]);
+    tot += t.ev;
+  }
+  const cev = tot / n;
+  const rows = POS_REF.map(([k, lab, sub, sh]) => ({ k, lab, sub, v: mean(A[k]), ci: ci95(A[k]), ref: sh * cev }));
+  const M = Math.max(1, ...rows.map(r => Math.max(Math.abs(r.v), Math.abs(r.ref)))) * 1.08;
+  const pc = (x) => (50 + x / M * 50).toFixed(2) + '%';
+  return '<div class="panel pospan"><h3>cEV par position <span class="help">chips par spin · total ' + fmtS(cev, 1) + '</span><span class="r">' + qm('posr') + '</span></h3>' +
+    rows.map(r => {
+      const good = r.v >= r.ref, a = Math.min(0, r.v), b = Math.max(0, r.v);
+      return '<div class="prow"><div class="pl">' + r.lab + (r.sub ? ' <small>(' + r.sub + ')</small>' : '') + '</div>' +
+        '<div class="pbar" title="Repère ' + fmtN(r.ref, 1) + '"><i class="z"></i><b class="' + (good ? 'g' : 'r') + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></b><i class="rf" style="left:' + pc(r.ref) + '"></i></div>' +
+        '<div class="pv ' + (good ? 'pos' : 'neg') + '">' + fmtN(r.v, 1) + '</div>' +
+        '<div class="pr">repère ' + fmtN(r.ref, 1) + '<small>± ' + fmtN(r.ci, 1) + '</small></div></div>';
+    }).join('') + '</div>';
+}
 function rbCtl() { const rb = F.C.reduce((x, t) => x + t.rb, 0); return '<label class="rb-ctl" for="rbIn">Rakeback (%)<input type="number" id="rbIn" min="0" max="100" step="1" value="' + S.prefs.rakeback + '"><span title="Pourcentage du rake payé (rake effectif ' + fmtN(S.prefs.rakeEff, 1) + ' % du buy-in)">' + (rb ? '+' + fmtE(rb, 2) : 'du rake payé') + '</span></label>'; }
 // normal tail probability, and the luck badge shown on the charts
 function normCdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
@@ -1421,6 +1465,8 @@ function luckBadge(diff, vr, unit) {
 function emptyState() { return '<div class="panel empty">Aucune main pour ces filtres. <a href="#imports" style="color:var(--accent)">Importer des historiques</a> ou élargir les filtres.</div>'; }
 function afterDashboard() {
   const u = S.ui; if (!F.H.length) return;
+  const g = $('.dash-grid'), mn = $('.main');
+  if (g && mn && innerWidth > 1150) { const cs = getComputedStyle(mn); g.style.height = Math.max(470, mn.clientHeight - parseFloat(cs.paddingBottom) - (g.getBoundingClientRect().top - mn.getBoundingClientRect().top + mn.scrollTop)) + 'px'; g.style.flex = 'none'; }
   if (u.dash === 'chips') {
     const c = [], sd = [], nsd = [], ev = [], ea = []; let a = 0, b = 0, d = 0, e = 0, f = 0, dv = 0, vr = 0;
     const hs = F.H.filter(h => h.hero);
@@ -2044,6 +2090,11 @@ const HELP = {
     ['#2dd4bf', 'Multiplicateur neutralisé', '<p>Tes <b>vraies victoires et défaites</b>, mais chaque victoire payée au <b>multiplicateur moyen</b>.</p><p>L\'écart avec <i class="hd" style="background:#3b82f6"></i><b>Profit</b> = ta chance sur les multiplicateurs des spins que tu as gagnés.</p>'],
     ['#ffffff', 'Évènements marquants', '<p>Les <b>moments clés</b> de ta bankroll sur la courbe bleue : plus gros jackpots (x10 et plus gagnés), downswings de 20 buy-ins ou plus, plus longues périodes <b>breakeven</b> (sans rien gagner), point haut et point bas.</p>']],
     f: 'Le badge compare Profit et EV Profit effectif, avec la probabilité d\'avoir au moins autant d\'écart par pure variance. Le rakeback (en bas à gauche) s\'ajoute à toutes les courbes. Clique sur un point pour rejouer le spin.' },
+  posr: { t: 'cEV par position', i: [
+    [null, 'Ce que montre chaque ligne', '<p>Les chips gagnés <b>par spin</b> avec les mains jouées à cette position, all-in comptés à ton équité. Les 5 lignes additionnées donnent ta cEV.</p><p>Bouton, SB et BB (3-way) : tant que les trois joueurs sont là. SB et BB (HU) : en heads-up (la SB est aussi le bouton).</p>'],
+    [null, 'Repère', '<p>Ta cEV totale répartie comme chez la moyenne des joueurs : environ 46 % au bouton, 6 % en SB 3-way, 0,5 % en BB 3-way, 35 % en SB HU et 13 % en BB HU. Le repère suit donc ta cEV : il ne dit pas si tu gagnes assez, mais <b>où</b> tu gagnes par rapport aux autres.</p><p>Vert = au-dessus du repère, rouge = en dessous. Le trait blanc sur la barre marque le repère.</p>'],
+    [null, '±', '<p>Intervalle de confiance à 95 % de chaque position. Sur 1 000 spins il vaut environ ± 8 en 3-way et ± 12 en heads-up : un écart plus petit que ça avec le repère ne veut rien dire. Il faut de l\'ordre de 10 000 spins pour descendre vers ± 3.</p>']],
+    f: 'Les pourcentages du repère viennent d\'un autre tracker et sont des moyennes tous niveaux confondus : prends-les comme un ordre de grandeur, pas comme une cible exacte.' },
   dash: { t: 'Résumé', i: [
     [null, 'Profit net', '<p>L\'<b>argent réellement gagné</b> sur la période filtrée : gains − buy-ins + rakeback. ROI = profit ÷ total des buy-ins.</p>'],
     [null, 'EV Profit', '<p>Ton <b>gain théorique à long terme</b> : ta part de chips en EV (cEV) payée au multiplicateur moyen de la grille Betclic, rakeback compris. C\'est la courbe violette « EV Profit » de l\'onglet Bankroll.</p>'],
