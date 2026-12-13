@@ -300,8 +300,8 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .qm { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font: 700 12px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
 .qm:hover { color: var(--accent); border-color: var(--accent); }
 /* dashboard: summary column + chart */
-.dash-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; align-items: stretch; flex: 1 1 0; min-height: 470px; }
-.dside { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1fr); gap: 7px; }
+.dash-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; align-items: stretch; flex: 1 1 0; min-height: 470px; }
+.dside { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) minmax(min-content, 1fr) auto auto; gap: 7px; }
 .dsec { grid-column: 1 / -1; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #737373; margin: 5px 2px -2px; line-height: 1.3; }
 .dsec:first-child { margin-top: 0; }
 .dt { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 13px 7px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
@@ -313,21 +313,21 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .dt .s b { font-weight: 600; }
 .dfoot { grid-column: 1 / -1; font-size: 12px; color: #8a8a8a; text-align: center; padding: 6px 0 0; }
 .lnk { border: 0; background: none; padding: 0; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.pospan { flex: none; }
-.pospan h3 .help { margin-left: 8px; }
-.prow { display: grid; grid-template-columns: 130px minmax(120px, 1fr) 64px 150px; align-items: center; gap: 14px; padding: 7px 4px; }
-.prow + .prow { border-top: 1px solid rgba(255,255,255,.04); }
-.prow .pl { font-weight: 600; } .prow .pl small { color: var(--muted); font-weight: 400; }
-.pbar { position: relative; height: 14px; background: rgba(255,255,255,.04); border-radius: 3px; }
-.pbar .z { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,.25); }
+.pbar { position: relative; height: 10px; background: rgba(255,255,255,.04); border-radius: 3px; }
+.pbar .z { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.25); }
 .pbar b { position: absolute; top: 0; bottom: 0; border-radius: 2px; } .pbar b.g { background: #22c55e; } .pbar b.r { background: #ef4444; }
-.pbar .rf { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #ece8df; opacity: .75; border-radius: 1px; }
-.prow .pv { text-align: right; font: 700 17px var(--display); }
-.prow .pr { color: var(--muted); font-size: 13px; text-align: right; } .prow .pr small { display: block; font-size: 11px; opacity: .75; }
-@media (max-width: 700px) { .prow { grid-template-columns: 90px 1fr 50px; } .prow .pr { grid-column: 2 / 4; text-align: left; } }
+.pbar .rf { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #ece8df; opacity: .8; border-radius: 1px; }
+.psec { display: flex; align-items: center; gap: 6px; } .psec .pleg { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.pside { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px 8px; display: flex; flex-direction: column; gap: 5px; }
+.psh { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+.psh span { display: flex; align-items: center; gap: 4px; } .psh b { font: 700 14px var(--display); letter-spacing: 0; }
+.psr { display: grid; grid-template-columns: 58px 1fr 52px 38px; align-items: center; gap: 8px; padding: 1px 0; }
+.psr .pl { font-weight: 600; font-size: 13px; } .psr .pv { font: 700 16px/1.2 var(--display); text-align: right; font-variant-numeric: tabular-nums; } .psr .pr { text-align: right; font-size: 11.5px; color: #8a8a8a; }
+.psg + .psg { border-top: 1px solid rgba(255,255,255,.05); padding-top: 4px; }
+@media (max-height: 820px) { .pside { padding: 3px 10px 5px; gap: 2px; } .psr { padding: 0; } .psr .pv { font-size: 14px; } .pbar { height: 8px; } .psh { margin-top: 0; } .psg + .psg { padding-top: 2px; } }
 .dchart { display: flex; flex-direction: column; }
 .dchart .chart-wrap { flex: 1 1 auto; height: auto; min-height: 300px; }
-@media (max-height: 820px) { .kpi { padding: 6px 14px; } .kpi .v { font-size: 20px; } .dt { padding: 3px 10px 4px; } .dsec { margin-top: 2px; } .dside { gap: 5px; } }
+@media (max-height: 820px) { .kpi { padding: 6px 14px; } .kpi .v { font-size: 20px; } .dt { padding: 3px 10px 4px; } .dsec { margin-top: 2px; } .dside { gap: 4px; } }
 @media (max-width: 1150px) { .dash-grid { grid-template-columns: 1fr; } .dash-grid { grid-template-rows: none; flex: none; } .dside { grid-template-columns: repeat(4, 1fr); grid-template-rows: none; order: 2; } .dsec { display: none; } .dchart .chart-wrap { min-height: 380px; } .dt { padding: 7px 11px; } }
 @media (max-width: 700px) { .dside { grid-template-columns: 1fr 1fr; } }
 /* hand filter window (Review) */
@@ -1003,18 +1003,19 @@ function prep(h) {
 }
 const NET = (h, n) => (h.net[n] || 0) * h.cf, EVc = (h, n) => (h.E.ev[n] || 0) * h.cf, VRc = (h, n) => (h.E.vr[n] || 0) * h.cf * h.cf;
 // ---------- preflop setups (coolers) ----------
-// A setup = preflop all-in, cards shown, where every player in the pot holds a hand nobody folds at that depth.
+// A setup = preflop all-in, cards shown, where every player in the pot holds a hand nobody folds at that depth
+// (hand in the top setupWidth(eff) % of combos, wider when stacks are short).
 // Who got the best of it is pure card distribution: on average you are the favourite half the time,
 // so the adjusted cEV splits those pots evenly between the players still in.
 const RK = '23456789TJQKA';
 function handKey(c) { const a = RK.indexOf(c[0][0]), b = RK.indexOf(c[1][0]); if (a === b) return RK[a] + RK[a]; return RK[Math.max(a, b)] + RK[Math.min(a, b)] + (c[0][1] === c[1][1] ? 's' : 'o'); }
-function setupHand(k, eff) {
-  const r1 = RK.indexOf(k[0]), r2 = RK.indexOf(k[1]);
-  if (k.length === 2) return r1 >= (eff >= 20 ? 8 : eff >= 12 ? 6 : 4); // TT+ / 88+ / 66+
-  const s = k[2] === 's';
-  if (k[0] === 'A') return eff >= 20 ? r2 === 11 : eff >= 12 ? (r2 >= 10 || (s && r2 === 9)) : (r2 >= 9 || (s && r2 === 8)); // AK / AQ+ AJs / AJ+ ATs
-  return eff < 12 && k === 'KQs';
-}
+// preflop hands ordered by all-in equity against a random hand (169 hands); PF_PCT = % of all combos at or above the hand
+const PF_ORDER = 'AA KK QQ JJ TT 99 88 AKs AQs 77 AKo AJs ATs AQo KQs AJo 66 A9s ATo KJs KTs A8s KQo A7s KJo A9o 55 QJs K9s A5s A6s A8o KTo QTs A7o A4s K8s QJo A3s K9o Q9s A5o A6o JTs K7s A2s QTo 44 A4o K6s Q8s K8o K5s A3o J9s JTo Q9o K7o A2o K4s K6o K3s Q7s J8s T9s Q8o Q6s 33 K2s J9o K5o Q5s K4o J7s T8s Q4s J8o K3o Q7o T9o Q3s Q6o T7s 98s J6s K2o 22 Q2s Q5o J5s T8o J7o Q4o 97s J4s T6s J3s 98o Q3o T7o 87s J6o 96s J2s Q2o J5o T5s T4s 86s 97o T6o J4o T3s 95s 76s J3o T2s 87o 85s 96o J2o T5o 94s 75s T4o 93s 86o 65s 84s T3o 95o 76o 92s 74s T2o 54s 64s 85o 83s 94o 75o 82s 73s 93o 65o 53s 63s 84o 92o 74o 43s 72s 54o 64o 62s 52s 83o 82o 42s 73o 53o 32s 63o 43o 72o 52o 62o 42o 32o'.split(' '), PF_PCT = {};
+{ let c = 0; for (const k of PF_ORDER) { c += k.length === 2 ? 6 : k[2] === 's' ? 4 : 12; PF_PCT[k] = c / 1326 * 100; } }
+// width of the "nobody folds that" range at this effective depth: ~3.5 % at 40 bb (88+, AK), 7 % at 20 bb, 14 % at 10 bb, 28 % at 5 bb.
+// TT+ and AK always count (the equity ranking undervalues AKo against small pairs).
+const setupWidth = (eff) => Math.min(60, 140 / Math.max(eff, 1));
+function setupHand(k, eff) { return (PF_PCT[k] || 100) <= setupWidth(eff) + 1e-9 || PF_PCT[k] <= PF_PCT.TT + 1e-9 || k.slice(0, 2) === 'AK'; }
 function setupOf(h) {
   if (!h.E || !h.E.adj || h.E.st !== 0 || !h.bb) return null;
   const live = h.players.map(p => p.name).filter(n => !h.folded[n]);
@@ -1388,7 +1389,7 @@ function viewDashboard() {
   const u = S.ui;
   let h = kpis() + '<div class="bar"><div class="seg">' + [['chips', 'Chips gagnés'], ['br', 'Bankroll'], ['multi', 'Multiplicateurs'], ['stats', 'Stats']].map(([k, l]) => '<button class="' + (u.dash === k ? 'on' : '') + '" data-dash="' + k + '">' + l + '</button>').join('') + '</div><div class="grow"></div>' + filterBar() + '</div>';
   if (!F.H.length) return h + emptyState();
-  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>' + posPanel();
+  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>';
   else if (u.dash === 'multi') h += viewMulti() + '<div class="bar">' + rbCtl() + '</div>';
   else h += viewStats() + '<div class="bar">' + rbCtl() + '</div>';
   return h;
@@ -1416,9 +1417,7 @@ function dashSide() {
     T('cEV ajusté', 5, fmtS(per(evA), 1), cls(evA), su ? fmtN(su) + ' setup' + (su > 1 ? 's' : '') + ' · <button class="lnk" data-act="goSetups">voir</button>' : 'aucun setup') +
     T('Préflop', 6, fmtS(per(pre), 1), cls(pre), fmtP(hands ? nPre / hands * 100 : NaN) + ' des mains · <button class="lnk" data-act="goKind" data-k="pf">voir</button>') +
     T('Postflop', 7, fmtS(per(post), 1), cls(post), fmtP(hands ? (hands - nPre) / hands * 100 : NaN) + ' des mains · <button class="lnk" data-act="goKind" data-k="post">voir</button>') +
-    T('3-way', 8, fmtS(per(ev - huEv), 1), cls(ev - huEv), 'à trois joueurs') +
-    T('Heads-up', 9, fmtS(per(huEv), 1), cls(huEv), fmtS(hu.length ? huEv / hu.length : NaN, 1) + ' par HU joué') +
-    '';
+    posSide();
 }
 // cEV by position as a share of the spin, with a reference = your total cEV split like the average player's
 // (shares measured on another tracker: they scale with the total cEV, they are not fixed values)
@@ -1429,9 +1428,8 @@ function posBucket(h) {
   if (h.n === 2) return p === 'BB' ? 'BBH' : 'SBH';
   return null;
 }
-function posPanel() {
-  const C = F.C, n = C.length; if (!n) return '';
-  const A = {}; for (const [k] of POS_REF) A[k] = [];
+function posData() {
+  const C = F.C, n = C.length, A = {}; for (const [k] of POS_REF) A[k] = [];
   let tot = 0;
   for (const t of C) {
     const s = {}; for (const [k] of POS_REF) s[k] = 0;
@@ -1439,18 +1437,23 @@ function posPanel() {
     for (const [k] of POS_REF) A[k].push(s[k]);
     tot += t.ev;
   }
-  const cev = tot / n;
+  const cev = n ? tot / n : 0;
   const rows = POS_REF.map(([k, lab, sub, sh]) => ({ k, lab, sub, v: mean(A[k]), ci: ci95(A[k]), ref: sh * cev }));
-  const M = Math.max(1, ...rows.map(r => Math.max(Math.abs(r.v), Math.abs(r.ref)))) * 1.08;
-  const pc = (x) => (50 + x / M * 50).toFixed(2) + '%';
-  return '<div class="panel pospan"><h3>cEV par position <span class="help">chips par spin · total ' + fmtS(cev, 1) + '</span><span class="r">' + qm('posr') + '</span></h3>' +
-    rows.map(r => {
-      const good = r.v >= r.ref, a = Math.min(0, r.v), b = Math.max(0, r.v);
-      return '<div class="prow"><div class="pl">' + r.lab + (r.sub ? ' <small>(' + r.sub + ')</small>' : '') + '</div>' +
-        '<div class="pbar" title="Repère ' + fmtN(r.ref, 1) + '"><i class="z"></i><b class="' + (good ? 'g' : 'r') + '" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></b><i class="rf" style="left:' + pc(r.ref) + '"></i></div>' +
-        '<div class="pv ' + (good ? 'pos' : 'neg') + '">' + fmtN(r.v, 1) + '</div>' +
-        '<div class="pr">repère ' + fmtN(r.ref, 1) + '<small>± ' + fmtN(r.ci, 1) + '</small></div></div>';
-    }).join('') + '</div>';
+  const M = Math.max(1, ...rows.map(r => Math.max(Math.abs(r.v) || 0, Math.abs(r.ref)))) * 1.08;
+  return { rows, cev, pc: (x) => (50 + x / M * 50).toFixed(2) + '%' };
+}
+// positions block at the bottom of the dashboard's left column: 3-way (BTN, SB, BB) then heads-up (SB, BB)
+function posSide() {
+  if (!F.C.length) return '';
+  const P = posData(), R = P.rows;
+  const bar = (r) => { const g = r.v >= r.ref, a = Math.min(0, r.v), b = Math.max(0, r.v); return '<div class="pbar"><i class="z"></i><b class="' + (g ? 'g' : 'r') + '" style="left:' + P.pc(a) + ';width:calc(' + P.pc(b) + ' - ' + P.pc(a) + ')"></b><i class="rf" style="left:' + P.pc(r.ref) + '"></i></div>'; };
+  const grp = (lab, help, ks) => {
+    const L = R.filter(r => ks.includes(r.k)), tot = L.reduce((x, r) => x + (r.v || 0), 0);
+    return '<div class="psg"><div class="psh"><span>' + lab + '<button class="qm sm" data-help="dash:' + help + '" aria-label="À quoi correspond la cEV ' + lab + ' ?">?</button></span><b class="' + cls(tot) + '">' + fmtS(tot, 1) + '</b></div>' +
+      L.map(r => '<div class="psr" title="' + esc(r.lab + (r.sub ? ' ' + r.sub : '') + ' : ' + fmtS(r.v, 1) + ' par spin (± ' + fmtN(r.ci, 1) + ') · repère ' + fmtN(r.ref, 1)) + '"><span class="pl">' + r.lab + '</span>' + bar(r) + '<span class="pv ' + (r.v >= r.ref ? 'pos' : 'neg') + '">' + fmtS(r.v, 1) + '</span><span class="pr">' + fmtN(r.ref, 1) + '</span></div>').join('') + '</div>';
+  };
+  return '<div class="dsec psec">cEV par position<span class="pleg">valeur · repère</span><button class="qm sm" data-help="posr" aria-label="À quoi correspond la cEV par position ?">?</button></div>' +
+    '<div class="pside">' + grp('3-way', 8, ['BTN', 'SB3', 'BB3']) + grp('Heads-up', 9, ['SBH', 'BBH']) + '</div>';
 }
 function rbCtl() { const rb = F.C.reduce((x, t) => x + t.rb, 0); return '<label class="rb-ctl" for="rbIn">Rakeback (%)<input type="number" id="rbIn" min="0" max="100" step="1" value="' + S.prefs.rakeback + '"><span title="Pourcentage du rake payé (rake effectif ' + fmtN(S.prefs.rakeEff, 1) + ' % du buy-in)">' + (rb ? '+' + fmtE(rb, 2) : 'du rake payé') + '</span></label>'; }
 // normal tail probability, and the luck badge shown on the charts
@@ -2101,7 +2104,7 @@ const HELP = {
     [null, 'Taux horaire net', '<p>Profit net ÷ temps de jeu. Le temps compte les périodes où au moins un spin était ouvert : jouer 4 tables pendant une heure compte pour une heure.</p>'],
     [null, 'Taux horaire expected', '<p>EV Profit ÷ temps de jeu : ce que tu aurais dû gagner par heure avec ton niveau de jeu, sans la chance des all-in ni des multiplicateurs.</p><p><b>Ajusté setups</b> : pareil, en retirant aussi la chance des setups préflop (voir cEV ajusté).</p>'],
     [null, 'cEV', '<p>Chips gagnés en moyenne par spin, chaque all-in étant compté à ton équité au moment du tapis. Départ à 500 chips par joueur.</p><p>± = intervalle de confiance à 95 % : ta vraie cEV a 95 % de chances d\'être dans cette fourchette.</p>'],
-    [null, 'cEV ajusté', '<p>La cEV sans la chance des <b>setups préflop</b> (AA contre KK, QQ contre AK…) : dans ces all-in, chaque pot est partagé à parts égales, car c\'est la distribution des cartes qui décide, pas ton jeu.</p><p>Au-dessus de la cEV = tu as perdu des setups ; en dessous = tu en as gagné plus que ta part.</p>'],
+    [null, 'cEV ajusté', '<p>La cEV sans la chance des <b>setups préflop</b> : les all-in préflop où <b>tous les joueurs</b> ont une main que personne ne coucherait à cette profondeur. Dans ces coups, chaque pot est partagé à parts égales, car c\'est la distribution des cartes qui décide, pas ton jeu.</p><p>La limite dépend du tapis effectif : environ les 3,5 % meilleures mains à 40 bb (88+, AK), 7 % à 20 bb (77+, ATs+, AQo+, KQs), 14 % à 10 bb (55+, A7s+, A9o+, KTs+, KJo+), 28 % à 5 bb. AK contre 99 à 15 bb compte donc comme un setup, A5o qui paie K8o à 25 bb non.</p><p>Au-dessus de la cEV = tu as perdu des setups ; en dessous = tu en as gagné plus que ta part.</p>'],
     [null, 'cEV préflop', '<p>La part de ta cEV par spin gagnée dans les mains <b>finies avant le flop</b> pour toi : vols de blindes, folds, 3-bets, all-in préflop.</p><p>Préflop + postflop = cEV.</p>'],
     [null, 'cEV postflop', '<p>La part de ta cEV par spin gagnée dans les mains où tu as encore <b>joué après le flop</b> (c-bets, calls, all-in au flop, au turn…).</p><p>Préflop + postflop = cEV.</p>'],
     [null, 'cEV 3-way', '<p>La part de ta cEV par spin gagnée tant que les trois joueurs sont encore là.</p><p>3-way + heads-up = cEV.</p>'],
