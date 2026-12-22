@@ -1,14 +1,12 @@
 // ---------- card distribution: the "GTO" curve and the Cartes tab ----------
 // GTOV(h) = value of hero's hole cards for a GTO player against GTO players, same seat and stacks, in 500-chip units.
 // Its average over all possible hands is known, so (value - average) is pure card luck, with a known variance.
+// The curve adds up the raw value, seat average included, like PST2: on 2 632 shared button hands (Aug 2026) 22 141 chips here, 21 615 in PST2.
 const GTO_COL = '#22d3ee';
 function GTOV(h) {
   if (h.G === undefined) { const g = h.hero ? GTO.value(h, h.hero) : null, k = h.bb * h.cf; h.G = g ? { ev: g.ev * k, mean: g.mean * k, vr: g.vr * k * k, pct: g.pct } : null; }
   return h.G || { ev: 0, mean: 0, vr: 0, pct: null };
 }
-// what the curve adds up: value of the cards minus the average hand at the same seat and stacks.
-// Checked against PST2 on 13 192 shared hands (10-22 Aug 2026): PST2's curve is centred this way too (weight of the average: 0.0 ± 0.25).
-const GTOL = (h) => { const x = GTOV(h); return x.ev - x.mean; };
 // spins grouped in sessions: a new one starts after 30 minutes without any open spin
 function cdSessions() {
   const out = []; let c = null, end = -Infinity;
@@ -58,17 +56,17 @@ function cdBody(H) {
   const noisy = Math.abs(C.rest) <= C.rci;
   const say = '<div class="cd-say"><b>2e partie : cartes ' + cdWord(C.z) + '</b><p>Ta cEV y fait ' + v(C.ev) + ' chips. Tes cartes y comptent pour ' + v(C.luck) + ' : ' + (C.p <= 50 ? cdPct(C.p) + ' des tirages auraient été pires.' : cdPct(100 - C.p) + ' des tirages auraient été meilleurs.') + '</p><p>Le reste, ' + v(C.rest) + ', mélange ton jeu, celui des autres et les flops' + (isFinite(C.rci) ? (noisy ? ' : c\'est dans le bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', ça ne prouve pas que tu as mal joué.' : '.') : ' : c\'est au-delà du bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', va revoir ces mains.' : ', très bon signe.')) : '.') + '</p></div>';
   $('#cdBody').innerHTML = say + '<div class="cd-t"><table><thead><tr><td></td><th scope="col">Tout</th><th scope="col">1re partie</th><th scope="col">2e partie</th></tr></thead><tbody>' +
-    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row('Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
+    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Courbe GTO', r => v(r.g)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row('Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
     '<tr class="sep"><th colspan="4">Mains reçues <span>/ attendues</span></th></tr>' + CD_Q.map(([l], i) => row(l, r => '<b>' + r.q[i] + '</b><small> / ' + fmtN(X[i] * r.n, X[i] * r.n < 10 ? 1 : 0) + '</small>')).join('') + '</tbody></table></div>';
 }
 function cdChart(H) {
-  const ev = [], g = [], hi = [], lo = []; let a = 0, b = 0, q = 0;
-  for (const h of H) { const x = GTOV(h); a += EVc(h, h.hero); b += GTOL(h); q += x.vr; const w = 1.96 * Math.sqrt(q); ev.push(a); g.push(b); hi.push(w); lo.push(-w); }
+  const ev = [], g = [], hi = [], lo = []; let a = 0, b = 0, m = 0, q = 0;
+  for (const h of H) { const x = GTOV(h); a += EVc(h, h.hero); b += x.ev; m += x.mean; q += x.vr; const w = 1.96 * Math.sqrt(q); ev.push(a); g.push(b); hi.push(m + w); lo.push(m - w); }
   const series = [{ k: 'ev', name: 'cEV', color: '#fb923c', data: ev, on: 1, fixed: 1, help: 'chips:3' }, { k: 'g', name: 'Courbe GTO (tes cartes)', color: GTO_COL, data: g, on: 1, fixed: 1, help: 'chips:4' }, { k: 'b', name: 'Zone normale des cartes (95 %)', color: '#8a8a8a', data: hi, on: 1, fixed: 1, dash: 1, help: 'cards:2' }, { k: 'b2', name: 'Bas de la zone', color: '#8a8a8a', data: lo, on: 1, dash: 1 }];
   lineChart($('#chart'), { series, vline: cdCutIdx(H.length), xLabel: 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => cdTip(H[i], i), onPick: (i) => openReplayer(H, i, 'Distribution des cartes') });
   legend(series.slice(0, 3), 'cards');
 }
-function cdTip(h, i) { const p = h.players.find(x => x.hero); return 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(h.ts, true) + ' · ' + handKey(h.hole[h.hero]) + ' en ' + (h.n === 2 ? 'HU ' : '') + p.pos + ' (' + fmtN(E.effStackBB(h, h.hero), 0) + ' bb) · cEV ' + fmtS(EVc(h, h.hero)) + ' · GTO ' + fmtS(GTOL(h)); }
+function cdTip(h, i) { const p = h.players.find(x => x.hero), x = GTOV(h); return 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(h.ts, true) + ' · ' + handKey(h.hole[h.hero]) + ' en ' + (h.n === 2 ? 'HU ' : '') + p.pos + ' (' + fmtN(E.effStackBB(h, h.hero), 0) + ' bb) · cEV ' + fmtS(EVc(h, h.hero)) + ' · GTO ' + fmtS(x.ev); }
 function afterCards() { if (!$('#cdBody')) return; const D = cdHands(); S.cdH = D.H; cdBody(D.H); cdChart(D.H); }
 document.addEventListener('input', (e) => { if (e.target.id !== 'cdCut') return; S.ui.cd.cut = +e.target.value; cancelAnimationFrame(S.cdRaf); S.cdRaf = requestAnimationFrame(() => { if ($('#cdBody')) { cdBody(S.cdH); cdChart(S.cdH); } }); });
 document.addEventListener('change', (e) => { if (e.target.id === 'cdSess') { S.ui.cd.sess = e.target.value; S.ui.cd.cut = 50; render(); } });

@@ -931,12 +931,12 @@ function afterDashboard() {
   if (u.dash === 'chips') {
     const c = [], sd = [], nsd = [], ev = [], ea = [], gt = []; let gs = 0, a = 0, b = 0, d = 0, e = 0, f = 0, dv = 0, vr = 0;
     const ph = u.phase, hs = F.H.filter(h => h.hero && (ph === 'all' || h.post === (ph === 'post')));
-    for (const h of hs) { const n = NET(h, h.hero); a += n; if (h.sd && !h.folded[h.hero]) b += n; else d += n; e += EVc(h, h.hero); f += EVa(h, h.hero); vr += VRc(h, h.hero); c.push(a); sd.push(b); nsd.push(d); ev.push(e); ea.push(f); gs += GTOL(h); gt.push(gs); }
+    for (const h of hs) { const n = NET(h, h.hero); a += n; if (h.sd && !h.folded[h.hero]) b += n; else d += n; e += EVc(h, h.hero); f += EVa(h, h.hero); vr += VRc(h, h.hero); c.push(a); sd.push(b); nsd.push(d); ev.push(e); ea.push(f); gs += GTOV(h).ev; gt.push(gs); }
     dv = a - e; const z = vr > 0 ? dv / Math.sqrt(vr) : 0;
     const LB = luckBadge(dv, vr, 'chips');
     const ser = S.ui.series.chips;
     const series = [{ k: 'c', name: 'Chips', color: '#22c55e', data: c, help: 'chips:0' }, { k: 'ev', name: 'cEV', color: '#fb923c', data: ev, help: 'chips:3' }, { k: 'g', name: 'GTO', color: GTO_COL, data: gt, help: 'chips:4', chk: 1, na: ph !== 'all' }, { k: 'sd', name: 'Chips avec showdown', color: '#3b82f6', data: sd, help: 'chips:1', chk: 1 }, { k: 'nsd', name: 'Chips sans showdown', color: '#ef4444', data: nsd, help: 'chips:2', chk: 1 }].map(s => Object.assign(s, { on: !s.na && (s.k === 'c' || s.k === 'ev' || !!ser[s.k]), fixed: s.k === 'c' || s.k === 'ev' }));
-    lineChart($('#chart'), { series, xLabel: ph === 'pre' ? 'Mains finies préflop' : ph === 'post' ? 'Mains jouées postflop' : 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + (ph === 'all' ? ' GTO ' + fmtS(GTOL(hs[i])) : '') : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
+    lineChart($('#chart'), { series, xLabel: ph === 'pre' ? 'Mains finies préflop' : ph === 'post' ? 'Mains jouées postflop' : 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + (ph === 'all' ? ' GTO ' + fmtS(GTOV(hs[i]).ev) : '') : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
     legend(series, 'chips');
   } else if (u.dash === 'br') {
     const C = F.C;
