@@ -115,6 +115,9 @@ button { cursor: pointer; }
 .lg-chk .ck { width: 15px; height: 15px; border-radius: 4px; border: 1px solid #4a4a4a; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .lg-chk.on .ck { background: #e5e5e5; border-color: #e5e5e5; }
 .lg-chk.on .ck::after { content: ''; width: 7px; height: 4px; border: solid #171717; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+.legend .lg-chk.na { opacity: .4; } .legend .lg-chk.na > button:first-child { cursor: not-allowed; }
+.seg.phase { position: absolute; top: 9px; right: 44px; z-index: 3; }
+@media (max-width: 1300px) { .seg.phase { position: static; align-self: flex-end; margin: 0 34px 8px 0; } }
 .legend-row { grid-template-columns: auto 1fr auto !important; }
 .legend-row .legend { flex-wrap: wrap; }
 .hpop { position: fixed; z-index: 90; width: 340px; background: #1f1f1f; border: 1px solid #2e2e2e; border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.6); padding: 14px 16px; font-size: 13px; line-height: 1.5; color: #d4d4d4; }
@@ -469,6 +472,9 @@ const BUCKETS = [[0, 4], [4, 6], [6, 8], [8, 10], [10, 12], [12, 14], [14, 16], 
 const bucketOf = (bb) => { for (let i = 0; i < BUCKETS.length; i++) if (bb < BUCKETS[i][1]) return i; return BUCKETS.length - 1; };
 const bucketName = (i) => i === BUCKETS.length - 1 ? '20+' : BUCKETS[i][0] + '-' + BUCKETS[i][1];
 const POSKEYS = ['BTN', 'SB vs BTN', 'SB vs BB', 'BB vs BTN', 'BB vs SB', 'BB vs 2', 'HU SB', 'HU BB'];
+// Review filter: whole seats, then their sub-spots
+const POSOPTS = [['BTN', 'BTN (3-way)'], ['SB', 'SB (3-way)'], ['SB vs BTN', 'SB vs BTN'], ['SB vs BB', 'SB vs BB'], ['BB', 'BB (3-way)'], ['BB vs BTN', 'BB vs BTN'], ['BB vs SB', 'BB vs SB'], ['BB vs 2', 'BB vs 2'], ['HU SB', 'HU SB'], ['HU BB', 'HU BB']];
+const posMatch = (h, k) => h.posKey === k || ((k === 'SB' || k === 'BB') && !!h.posKey && h.posKey.startsWith(k + ' vs '));
 const ACT_LABEL = { fold: 'Fold', limp: 'Limp', check: 'Check', call: 'Call', raise: 'Raise', shove: 'All-in' };
 const AGG = { raise: 1, shove: 1 };
 
@@ -476,7 +482,7 @@ const AGG = { raise: 1, shove: 1 };
 const S = {
   hands: [], byId: new Map(), players: new Map(), tours: [], hero: null,
   prefs: null, filters: defaultFilters(),
-  ui: { dash: 'chips', posMode: 'hand', mtMode: 'eh', review: 'hands', rv: { pos: 'all', prof: 'all', kind: 'all', page: 0, sort: 'date', dir: -1, gid: null, hf: [] }, pl: { q: '', tag: 'all', sort: 'hands', dir: -1, page: 0 }, lf: { prof: 'hero', pos: 'all', ref: 'reg', sub: 'hud3', who: '', hudSrc: 'reg' }, cd: { sess: null, cut: 50 }, series: { chips: { c: 1, sd: 0, nsd: 0, ev: 1, g: 1 }, br: { p: 1, ev: 1, evm: 1, evp: 0, nm: 0, mk: 1 }, mu: { t: 1, m: 1, g: 1 } } },
+  ui: { dash: 'chips', phase: 'all', posMode: 'hand', mtMode: 'eh', review: 'hands', rv: { pos: 'all', prof: 'all', kind: 'all', page: 0, sort: 'date', dir: -1, gid: null, hf: [] }, pl: { q: '', tag: 'all', sort: 'hands', dir: -1, page: 0 }, lf: { prof: 'hero', pos: 'all', ref: 'reg', sub: 'hud3', who: '', hudSrc: 'reg' }, cd: { sess: null, cut: 50 }, series: { chips: { c: 1, sd: 0, nsd: 0, ev: 1, g: 1 }, br: { p: 1, ev: 1, evm: 1, evp: 0, nm: 0, mk: 1 }, mu: { t: 1, m: 1, g: 1 } } },
   storage: 'memory', seedLoaded: false, imports: [], skipIds: new Set(), skipped: { other: 0, bad: [] }, rvList: []
 };
 // Official Betclic Spin & Rush multiplier grids (chances per 1 000 000), payouts 1st/2nd/3rd
@@ -838,7 +844,7 @@ function viewDashboard() {
   const u = S.ui;
   let h = kpis() + '<div class="bar"><div class="seg">' + [['chips', 'Chips gagnés'], ['br', 'Bankroll'], ['multi', 'Multiplicateurs'], ['cards', 'Cartes'], ['stats', 'Stats']].map(([k, l]) => '<button class="' + (u.dash === k ? 'on' : '') + '" data-dash="' + k + '">' + l + '</button>').join('') + '</div><div class="grow"></div>' + filterBar() + '</div>';
   if (!F.H.length) return h + emptyState();
-  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>';
+  if (u.dash === 'chips' || u.dash === 'br') h += '<div class="dash-grid"><aside class="dside" aria-label="Résumé">' + dashSide() + '</aside><div class="panel has-qm dchart">' + qm(u.dash) + (u.dash === 'chips' ? phaseSeg() : '') + '<div class="chart-wrap" id="chart"></div><div class="legend-row">' + rbCtl() + '<div class="legend" id="legend"></div><div></div></div></div></div>';
   else if (u.dash === 'cards') h += viewCards();
   else if (u.dash === 'multi') h += viewMulti() + '<div class="bar">' + rbCtl() + '</div>';
   else h += viewStats() + '<div class="bar">' + rbCtl() + '</div>';
@@ -905,6 +911,8 @@ function posSide() {
   return '<div class="dsec psec">cEV par position<span class="pleg">valeur · repère</span><button class="qm sm" data-help="posr" aria-label="À quoi correspond la cEV par position ?">?</button></div>' +
     '<div class="pside">' + grp('3-way', 8, ['BTN', 'SB3', 'BB3']) + grp('Heads-up', 9, ['SBH', 'BBH']) + '</div>';
 }
+// chips chart: all hands, or only those that ended before / went past hero's last preflop decision (same split as the Préflop / Postflop tiles)
+function phaseSeg() { return '<div class="seg phase" role="group" aria-label="Phase de jeu">' + [['all', 'Tout'], ['pre', 'Préflop'], ['post', 'Postflop']].map(([k, l]) => '<button class="' + (S.ui.phase === k ? 'on' : '') + '" aria-pressed="' + (S.ui.phase === k) + '" data-phase="' + k + '">' + l + '</button>').join('') + '</div>'; }
 function rbCtl() { const rb = F.C.reduce((x, t) => x + t.rb, 0); return '<label class="rb-ctl" for="rbIn">Rakeback (%)<input type="number" id="rbIn" min="0" max="100" step="1" value="' + S.prefs.rakeback + '"><span title="Pourcentage du rake payé (rake effectif ' + fmtN(S.prefs.rakeEff, 1) + ' % du buy-in)">' + (rb ? '+' + fmtE(rb, 2) : 'du rake payé') + '</span></label>'; }
 // normal tail probability, and the luck badge shown on the charts
 function normCdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
@@ -922,13 +930,13 @@ function afterDashboard() {
   if (g && mn && innerWidth > 1150) { const cs = getComputedStyle(mn); g.style.height = Math.max(470, mn.clientHeight - parseFloat(cs.paddingBottom) - (g.getBoundingClientRect().top - mn.getBoundingClientRect().top + mn.scrollTop)) + 'px'; g.style.flex = 'none'; }
   if (u.dash === 'chips') {
     const c = [], sd = [], nsd = [], ev = [], ea = [], gt = []; let gs = 0, a = 0, b = 0, d = 0, e = 0, f = 0, dv = 0, vr = 0;
-    const hs = F.H.filter(h => h.hero);
+    const ph = u.phase, hs = F.H.filter(h => h.hero && (ph === 'all' || h.post === (ph === 'post')));
     for (const h of hs) { const n = NET(h, h.hero); a += n; if (h.sd && !h.folded[h.hero]) b += n; else d += n; e += EVc(h, h.hero); f += EVa(h, h.hero); vr += VRc(h, h.hero); c.push(a); sd.push(b); nsd.push(d); ev.push(e); ea.push(f); gs += GTOL(h); gt.push(gs); }
     dv = a - e; const z = vr > 0 ? dv / Math.sqrt(vr) : 0;
     const LB = luckBadge(dv, vr, 'chips');
     const ser = S.ui.series.chips;
-    const series = [{ k: 'c', name: 'Chips', color: '#22c55e', data: c, help: 'chips:0' }, { k: 'ev', name: 'cEV', color: '#fb923c', data: ev, help: 'chips:3' }, { k: 'g', name: 'GTO', color: GTO_COL, data: gt, help: 'chips:4', chk: 1 }, { k: 'sd', name: 'Chips avec showdown', color: '#3b82f6', data: sd, help: 'chips:1', chk: 1 }, { k: 'nsd', name: 'Chips sans showdown', color: '#ef4444', data: nsd, help: 'chips:2', chk: 1 }].map(s => Object.assign(s, { on: s.k === 'c' || s.k === 'ev' || !!ser[s.k], fixed: s.k === 'c' || s.k === 'ev' }));
-    lineChart($('#chart'), { series, xLabel: 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + ' GTO ' + fmtS(GTOL(hs[i])) : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
+    const series = [{ k: 'c', name: 'Chips', color: '#22c55e', data: c, help: 'chips:0' }, { k: 'ev', name: 'cEV', color: '#fb923c', data: ev, help: 'chips:3' }, { k: 'g', name: 'GTO', color: GTO_COL, data: gt, help: 'chips:4', chk: 1, na: ph !== 'all' }, { k: 'sd', name: 'Chips avec showdown', color: '#3b82f6', data: sd, help: 'chips:1', chk: 1 }, { k: 'nsd', name: 'Chips sans showdown', color: '#ef4444', data: nsd, help: 'chips:2', chk: 1 }].map(s => Object.assign(s, { on: !s.na && (s.k === 'c' || s.k === 'ev' || !!ser[s.k]), fixed: s.k === 'c' || s.k === 'ev' }));
+    lineChart($('#chart'), { series, xLabel: ph === 'pre' ? 'Mains finies préflop' : ph === 'post' ? 'Mains jouées postflop' : 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + (ph === 'all' ? ' GTO ' + fmtS(GTOL(hs[i])) : '') : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
     legend(series, 'chips');
   } else if (u.dash === 'br') {
     const C = F.C;
@@ -960,7 +968,7 @@ function legend(series, key) {
   const q = (s) => s.help ? '<button class="qm sm" data-help="' + s.help + '" aria-label="À quoi correspond ' + esc(s.name) + ' ?">?</button>' : '';
   let h = series.filter(s => s.fixed).map(s => '<span class="lg lg-fix"><span class="lgn"><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>' + q(s) + '</span>').join('');
   h += series.filter(s => !s.more && !s.chk && !s.fixed).map(s => '<span class="lg' + (s.on ? '' : ' off') + '"><button data-ser="' + key + ':' + s.k + '" aria-pressed="' + s.on + '"><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
-  h += series.filter(s => s.chk).map(s => '<span class="lg lg-chk' + (s.on ? ' on' : '') + '"><button role="checkbox" aria-checked="' + s.on + '" data-ser="' + key + ':' + s.k + '"><span class="ck"></span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
+  h += series.filter(s => s.chk).map(s => '<span class="lg lg-chk' + (s.on ? ' on' : '') + (s.na ? ' na' : '') + '"><button role="checkbox"' + (s.na ? ' disabled title="Disponible seulement avec toutes les mains"' : '') + ' aria-checked="' + s.on + '" data-ser="' + key + ':' + s.k + '"><span class="ck"></span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
   const more = series.filter(s => s.more);
   if (more.length) {
     const open = S.ui.moreOpen === key, n = more.filter(s => s.on).length;
@@ -1054,14 +1062,14 @@ function viewReview() {
   const u = S.ui.rv;
   let h = '<div class="bar"><div class="seg"><button class="' + (S.ui.review === 'hands' ? 'on' : '') + '" data-rvtab="hands">Mains</button><button class="' + (S.ui.review === 'spins' ? 'on' : '') + '" data-rvtab="spins">Spins</button></div>';
   if (S.ui.review === 'spins') return h + '<div class="grow"></div>' + filterBar() + '</div>' + viewSpins();
-  h += '<select id="rvPos" aria-label="Position"><option value="all">Toutes positions</option>' + POSKEYS.map(k => '<option ' + (u.pos === k ? 'selected' : '') + '>' + k + '</option>').join('') + '</select>' +
+  h += '<select id="rvPos" aria-label="Position"><option value="all">Toutes positions</option>' + POSOPTS.map(([k, l]) => '<option value="' + k + '"' + (u.pos === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '<select id="rvProf" aria-label="Adversaire"><option value="all">Tous adversaires</option><option value="reg"' + (u.prof === 'reg' ? ' selected' : '') + '>vs Reg</option><option value="fish"' + (u.prof === 'fish' ? ' selected' : '') + '>vs Fish</option></select>' +
     '<select id="rvKind" aria-label="Type de main">' + [['all', 'Toutes les mains'], ['allin', 'All-in avec cartes montrées'], ['sd', 'Showdown'], ['vpip', 'Mains jouées (VPIP)'], ['big', 'Gros pots (≥ 10 bb)'], ['pf', 'Coups préflop (finis avant le flop)'], ['pfai', 'All-in préflop du héros'], ['post', 'Coups postflop'], ['setup', 'Setups préflop'], ['fav', 'Favoris']].map(([k, l]) => '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '<button class="btn' + ((u.hf || []).length ? ' on-acc' : '') + '" data-hfopen="1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtres de mains' + ((u.hf || []).length ? ' (' + u.hf.length + ')' : '') + '</button>' +
     '<button class="btn small primary" data-act="replayList">▶ Rejouer la liste</button>' +
     (u.gid ? '<button class="chip on" data-act="clearGid">Spin du ' + fmtDate((S.tours.find(t => t.gid === u.gid) || {}).start || 0, true) + ' ✕</button>' : '') + '<div class="grow"></div>' + filterBar() + '</div>' + hfBarHtml();
   let list = (u.gid ? (S.tours.find(t => t.gid === u.gid) || { hands: [] }).hands : F.H).filter(x => x.hero);
-  if (u.pos !== 'all') list = list.filter(x => x.posKey === u.pos);
+  if (u.pos !== 'all') list = list.filter(x => posMatch(x, u.pos));
   if (u.prof !== 'all') list = list.filter(x => { const t = x.mainOpp ? [tagOf(x.mainOpp)] : x.opps.map(tagOf); return t.every(y => y === u.prof); });
   if (u.kind === 'allin') list = list.filter(x => x.E.adj && x.E.ev[x.hero] != null && !x.folded[x.hero]);
   else if (u.kind === 'sd') list = list.filter(x => x.sd && !x.folded[x.hero]);
@@ -1249,7 +1257,7 @@ document.addEventListener('click', (e) => {
   const fo = e.target.closest('[data-fopen]'); if (fo) { openFilters(fo.dataset.fopen); return; }
   const r = e.target.closest('[data-rp],[data-rpgo]');
   if (r) { if (r.dataset.rpgo != null) { rpStop(); RP.step = +r.dataset.rpgo; rpUpdate(); return; } if (r.dataset.rp === 'bg' && e.target !== r) return; rpCmd(r.dataset.rp); return; }
-  const t = e.target.closest('[data-preset],[data-spinplay],[data-spsort],[data-spsort-preset],[data-badhand],[data-dash],[data-ser],[data-posmode],[data-mt],[data-act],[data-pltag],[data-plsort],[data-plpage],[data-rvtab],[data-rvsort],[data-rvpage],[data-hand],[data-fav],[data-gid],[data-gotogid],[data-lfsub],[data-lfwho],[data-moretoggle]');
+  const t = e.target.closest('[data-preset],[data-spinplay],[data-spsort],[data-spsort-preset],[data-badhand],[data-dash],[data-phase],[data-ser],[data-posmode],[data-mt],[data-act],[data-pltag],[data-plsort],[data-plpage],[data-rvtab],[data-rvsort],[data-rvpage],[data-hand],[data-fav],[data-gid],[data-gotogid],[data-lfsub],[data-lfwho],[data-moretoggle]');
   if (!t) return;
   const d = t.dataset, u = S.ui;
   if (d.spinplay) { e.stopPropagation(); openSpin(d.spinplay); return; }
@@ -1260,6 +1268,7 @@ document.addEventListener('click', (e) => {
   if (d.fav) { e.stopPropagation(); if (S.prefs.favs[d.fav]) delete S.prefs.favs[d.fav]; else S.prefs.favs[d.fav] = 1; savePrefs(); t.classList.toggle('on'); return; }
   if (d.act === 'closeModal') { if (e.target === t || t.tagName === 'BUTTON') $('#modalRoot').innerHTML = ''; return; }
   if (d.moretoggle) { u.moreOpen = u.moreOpen === d.moretoggle ? null : d.moretoggle; render(); return; }
+  if (d.phase) { u.phase = d.phase; render(); return; }
   if (d.dash) { u.dash = d.dash; u.moreOpen = null; render(); }
   else if (d.ser) { const [g, k] = d.ser.split(':'); u.series[g][k] = u.series[g][k] ? 0 : 1; render(); }
   else if (d.posmode) { u.posMode = d.posmode; render(); }
