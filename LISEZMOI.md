@@ -33,3 +33,6 @@ est ouverte, le dossier est relu toutes les 3 minutes.
 Remplace les fichiers dans le dépôt GitHub (même méthode qu'à l'étape 3). Tes mains et
 réglages ne sont pas touchés. Pense à exporter tes réglages de temps en temps (Réglages >
 « Exporter mes réglages »).
+
+`version.json` doit être envoyé avec `index.html` : l'appli s'en sert pour savoir qu'une nouvelle
+version existe, et se recharger.

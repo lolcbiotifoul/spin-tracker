@@ -1,4 +1,17 @@
 // ---------- installable app: linked hand-history folder, offline, backups ----------
+// new versions of the app itself (the folder sync only brings new hands)
+const APP = { v: '__APPV__', d: '__APPD__', next: null };
+async function checkApp() {
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); APP.next = j.v && j.v !== APP.v ? j : null; } } catch (e) { }
+  renderSync(); return !!APP.next;
+}
+async function reloadApp() { try { await Promise.all(['./', './index.html'].map(u => fetch(u, { cache: 'reload' }))); } catch (e) { } location.reload(); }
+// the « Mettre à jour » button: new hands, then the new version of the app if there is one
+async function syncAll() {
+  if (APP.next) { toast('Nouvelle version : rechargement…'); return reloadApp(); }
+  const p = checkApp(); await syncDir(true);
+  if (await p) { toast('Nouvelle version de l\'appli : rechargement…'); setTimeout(reloadApp, 900); }
+}
 const FSA = { handle: null, name: '', last: 0, busy: false, perm: 'none' };
 const KV = {
   get(k) { return new Promise(res => { try { const q = IDB.db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); } catch (e) { res(undefined); } }); },
@@ -43,6 +56,7 @@ async function syncDir(gesture, quiet) {
 }
 function renderSync() {
   const b = $('#syncBtn'), s = $('#syncState'); if (!b) return;
+  if (APP.next && !FSA.busy) { b.disabled = false; b.textContent = '⟳ Nouvelle version'; s.textContent = 'clique pour recharger l\'appli'; return; }
   if (!fsaOk()) { b.textContent = 'Importer des mains'; s.textContent = ''; return; }
   b.disabled = FSA.busy;
   b.textContent = FSA.busy ? 'Mise à jour…' : FSA.handle ? '⟳ Mettre à jour' : 'Relier mon dossier';
@@ -74,6 +88,13 @@ async function pwaInit() {
     if (h) { FSA.handle = h; FSA.name = h.name; try { FSA.perm = await h.queryPermission({ mode: 'read' }); } catch (e) { } }
   }
   renderSync(); if (currentView() === 'imports') render();
+  // opened on an old copy: reload once by itself
+  if (await Promise.race([checkApp(), new Promise(r => setTimeout(r, 4000, false))])) {
+    let seen = null; try { seen = sessionStorage.getItem('st_rl'); sessionStorage.setItem('st_rl', APP.next.v); } catch (e) { seen = APP.next.v; }
+    if (seen !== APP.next.v) return reloadApp();
+  }
+  setInterval(checkApp, 180000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkApp(); });
   if (FSA.perm === 'granted') syncDir(false, true);
   setInterval(() => { if (FSA.handle && FSA.perm === 'granted' && !document.hidden) syncDir(false, true); }, 180000);
   setInterval(renderSync, 60000);

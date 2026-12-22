@@ -1164,7 +1164,15 @@ function tourProfile(t) {
 
 // ---------- filters ----------
 // ---------- filters (modal like the old tracker) ----------
-function defaultFilters() { return { date: { mode: 'all', hours: 6, spins: 100, d1: '', d2: '' }, dom: { on: false, a: 1, b: 15 }, hod: { on: false, a: 20, b: 2 }, bis: [], mults: [], tables: [], profile: 'all' }; }
+function defaultFilters() { return { date: { mode: 'all', hours: 6, spins: 100, d1: '', d2: '' }, dom: { on: false, a: 1, b: 15 }, hod: { on: false, a: 20, b: 2 }, bis: [], mults: [], tables: [], pos: [], profile: 'all' }; }
+// position filter: keeps only hero's hands at the chosen seats; each spin's chip totals are recomputed on those hands (euros stay those of the whole spin)
+function posTour(t, P) {
+  const hs = t.hands.filter(h => P.some(k => posMatch(h, k))); if (!hs.length) return null;
+  const r = Object.assign({}, t, { hands: hs, net: 0, ev: 0, vr: 0, evA: 0, evPre: 0, nPre: 0, su: 0, huEv: null });
+  for (const h of hs) { const x = EVc(h, t.hero); r.net += NET(h, t.hero); r.ev += x; r.vr += VRc(h, t.hero); r.evA += EVa(h, t.hero); if (!h.post) { r.evPre += x; r.nPre++; } if (h.SU && h.SU.adj[t.hero] != null) r.su++; if (h.n === 2) r.huEv = (r.huEv || 0) + x; }
+  r.evPost = r.ev - r.evPre; return r;
+}
+const posWhole = (P) => P.every(k => !k.includes(' vs ')); // the GTO value of a hand covers every line, so it only fits whole seats
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
 const dayMs = (s, end) => s ? new Date(s + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : (end ? Infinity : -Infinity);
 function dateRange(f) {
@@ -1201,9 +1209,11 @@ function filtered() {
     return true;
   });
   if (f.date.mode === 'spins') T = T.slice(-Math.max(1, +f.date.spins || 1));
+  const T0 = T, pos = f.pos || [];
+  if (pos.length) T = T.map(t => posTour(t, pos)).filter(Boolean);
   const hands = []; for (const t of T) for (const h of t.hands) hands.push(h);
   hands.sort((x, y) => x.ts - y.ts);
-  return { T, C: T.filter(t => t.complete), H: hands };
+  return { T, C: T.filter(t => t.complete), H: hands, T0, C0: T0.filter(t => t.complete), pos };
 }
 function frDate(s) { if (!s) return '…'; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y.slice(2); }
 function dateLabel(f) {
@@ -1211,10 +1221,11 @@ function dateLabel(f) {
   return ({ all: 'Tout', today: "Aujourd'hui", yesterday: 'Hier', week: 'Cette semaine', month: 'Ce mois-ci', year: 'Cette année', hours: d.hours + ' dernières heures', spins: d.spins + ' derniers spins', d7: '7 derniers jours', d30: '30 derniers jours', d365: '365 derniers jours',
     since: 'Depuis le ' + frDate(d.d1), until: "Jusqu'au " + frDate(d.d1), between: frDate(d.d1) + ' → ' + frDate(d.d2), on: 'Le ' + frDate(d.d1) })[d.mode] || 'Tout';
 }
-function activeCount(f) { return f.bis.length + f.mults.length + f.tables.length + (f.profile !== 'all' ? 1 : 0) + (f.dom.on ? 1 : 0) + (f.hod.on ? 1 : 0); }
+function activeCount(f) { return f.bis.length + f.mults.length + f.tables.length + (f.pos || []).length + (f.profile !== 'all' ? 1 : 0) + (f.dom.on ? 1 : 0) + (f.hod.on ? 1 : 0); }
+function posLabel(P) { return POSOPTS.filter(([k]) => P.includes(k)).map(x => x[1]).join(' + '); }
 function filterBar(extra) {
   const f = S.filters, n = activeCount(f);
-  return '<div style="display:flex;gap:6px"><button class="btn" data-fopen="date">Date : ' + esc(dateLabel(f)) + '</button><button class="btn' + (n ? ' on-acc' : '') + '" data-fopen="bis"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtres' + (n ? ' (' + n + ')' : '') + '</button></div>' + (extra || '');
+  return '<div style="display:flex;gap:6px"><button class="btn" data-fopen="date">Date : ' + esc(dateLabel(f)) + '</button>' + ((f.pos || []).length ? '<button class="btn" data-fclr="pos" title="Retirer le filtre de position">' + esc(posLabel(f.pos)) + ' ✕</button>' : '') + '<button class="btn' + (n ? ' on-acc' : '') + '" data-fopen="bis"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtres' + (n ? ' (' + n + ')' : '') + '</button></div>' + (extra || '');
 }
 const FM = { tab: 'date', draft: null };
 function openFilters(tab) { FM.tab = tab || 'date'; FM.draft = JSON.parse(JSON.stringify(S.filters)); renderFilters(); }
@@ -1227,7 +1238,7 @@ const IC_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const IC_CLK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function renderFilters() {
   const f = FM.draft, d = f.date, tab = FM.tab;
-  const tabs = [['date', 'Date'], ['bis', 'Buy-ins'], ['mults', 'Multiplicateurs'], ['tables', 'Nombre de tables'], ['opp', 'Adversaires']];
+  const tabs = [['date', 'Date'], ['bis', 'Buy-ins'], ['mults', 'Multiplicateurs'], ['tables', 'Nombre de tables'], ['pos', 'Position'], ['opp', 'Adversaires']];
   let body = '';
   if (tab === 'date') {
     const di = (id, v) => '<input type="date" id="' + id + '" value="' + esc(v) + '">';
@@ -1245,6 +1256,11 @@ function renderFilters() {
       '<h4>Jours du mois</h4><div class="fm-card fm-tog' + (f.dom.on ? ' on' : '') + '" data-ftoggle="dom" role="button" tabindex="0"><span class="fm-ic">' + IC_CAL + '</span>Du <input type="number" id="fmDomA" min="1" max="31" value="' + f.dom.a + '" aria-label="Premier jour"> au <input type="number" id="fmDomB" min="1" max="31" value="' + f.dom.b + '" aria-label="Dernier jour"> de chaque mois</div>' +
       '<h4>Heures de la journée</h4><div class="fm-card fm-tog' + (f.hod.on ? ' on' : '') + '" data-ftoggle="hod" role="button" tabindex="0"><span class="fm-ic">' + IC_CLK + '</span>De <input type="number" id="fmHodA" min="0" max="23" value="' + f.hod.a + '" aria-label="Heure de début"> h à <input type="number" id="fmHodB" min="0" max="24" value="' + f.hod.b + '" aria-label="Heure de fin"> h, tous les jours</div>' +
       '<p class="note">Les filtres de date portent sur l\'heure de début du spin, dans ton fuseau horaire. Une plage d\'heures peut passer minuit (de 20 h à 2 h).</p>';
+  } else if (tab === 'pos') {
+    const P = f.pos || [], card = ([k, l]) => '<div class="fm-card' + (P.includes(k) ? ' on' : '') + '" data-ftog="pos" data-val="' + k + '" role="button" tabindex="0">' + l + '<span class="sub">' + fmtN(S.hands.filter(h => h.hero && posMatch(h, k)).length) + ' mains</span></div>', O = (w) => POSOPTS.filter(([k]) => k.includes(' vs ') === w).map(card).join('');
+    body = '<h4>Siège entier <span class="sub">avec la courbe GTO (aucun sélectionné = tous)</span></h4><div class="fm-row6" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">' + O(false) + '</div>' +
+      '<h4>Situation précise <span class="sub">sans courbe GTO</span></h4><div class="fm-row6" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">' + O(true) + '</div>' +
+      '<p class="note">La cEV devient celle de ces mains, par spin où tu as joué à cette position. Les montants en euros restent ceux des spins entiers : on ne peut pas rattacher un gain à une position.</p>';
   } else if (tab === 'opp') {
     body = '<h4>Adversaires du spin</h4><div class="fm-row6" style="grid-template-columns:repeat(3,1fr)">' + [['all', 'Tous'], ['noreg', 'Sans reg'], ['reg', 'Avec au moins un reg']].map(([k, l]) => '<div class="fm-card' + (f.profile === k ? ' on' : '') + '" data-fprof="' + k + '" role="button" tabindex="0">' + l + '</div>').join('') + '</div>';
   } else {
@@ -1282,7 +1298,7 @@ function fmClick(e) {
   if (d.ftab) FM.tab = d.ftab;
   else if (d.fmode) f.date.mode = d.fmode;
   else if (d.ftoggle) f[d.ftoggle].on = !f[d.ftoggle].on;
-  else if (d.ftog) { const arr = f[d.ftog], v = +d.val, i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
+  else if (d.ftog) { const arr = f[d.ftog] = f[d.ftog] || [], v = d.ftog === 'pos' ? d.val : +d.val, i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
   else if (d.fprof) f.profile = d.fprof;
   else if (d.fact === 'reset') FM.draft = defaultFilters();
   else if (d.fact === 'apply') { S.filters = FM.draft; closeFilters(); F = filtered(); render(); return false; }
@@ -1473,7 +1489,7 @@ function posBucket(h) {
   return null;
 }
 function posData() {
-  const C = F.C, n = C.length, A = {}; for (const [k] of POS_REF) A[k] = [];
+  const C = F.C0, n = C.length, A = {}; for (const [k] of POS_REF) A[k] = [];
   let tot = 0;
   for (const t of C) {
     const s = {}; for (const [k] of POS_REF) s[k] = 0;
@@ -1523,8 +1539,8 @@ function afterDashboard() {
     dv = a - e; const z = vr > 0 ? dv / Math.sqrt(vr) : 0;
     const LB = luckBadge(dv, vr, 'chips');
     const ser = S.ui.series.chips;
-    const series = [{ k: 'c', name: 'Chips', color: '#22c55e', data: c, help: 'chips:0' }, { k: 'ev', name: 'cEV', color: '#fb923c', data: ev, help: 'chips:3' }, { k: 'g', name: 'GTO', color: GTO_COL, data: gt, help: 'chips:4', chk: 1, na: ph !== 'all' }, { k: 'sd', name: 'Chips avec showdown', color: '#3b82f6', data: sd, help: 'chips:1', chk: 1 }, { k: 'nsd', name: 'Chips sans showdown', color: '#ef4444', data: nsd, help: 'chips:2', chk: 1 }].map(s => Object.assign(s, { on: !s.na && (s.k === 'c' || s.k === 'ev' || !!ser[s.k]), fixed: s.k === 'c' || s.k === 'ev' }));
-    lineChart($('#chart'), { series, xLabel: ph === 'pre' ? 'Mains finies préflop' : ph === 'post' ? 'Mains jouées postflop' : 'Mains jouées', yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + (ph === 'all' ? ' GTO ' + fmtS(GTOV(hs[i]).ev) : '') : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
+    const series = [{ k: 'c', name: 'Chips', color: '#22c55e', data: c, help: 'chips:0' }, { k: 'ev', name: 'cEV', color: '#fb923c', data: ev, help: 'chips:3' }, { k: 'g', name: 'GTO', color: GTO_COL, data: gt, help: 'chips:4', chk: 1, na: ph !== 'all' || !posWhole(F.pos) }, { k: 'sd', name: 'Chips avec showdown', color: '#3b82f6', data: sd, help: 'chips:1', chk: 1 }, { k: 'nsd', name: 'Chips sans showdown', color: '#ef4444', data: nsd, help: 'chips:2', chk: 1 }].map(s => Object.assign(s, { on: !s.na && (s.k === 'c' || s.k === 'ev' || !!ser[s.k]), fixed: s.k === 'c' || s.k === 'ev' }));
+    lineChart($('#chart'), { series, xLabel: (ph === 'pre' ? 'Mains finies préflop' : ph === 'post' ? 'Mains jouées postflop' : 'Mains jouées') + (F.pos.length ? ' · ' + posLabel(F.pos) : ''), yFmt: (v) => fmtN(v), tipHead: (i) => 'Main ' + fmtN(i + 1) + ' · ' + fmtDate(hs[i].ts, true) + ' · net ' + fmtS(NET(hs[i], hs[i].hero)) + ' · EV ' + fmtS(EVc(hs[i], hs[i].hero)) + (hs[i].hole[hs[i].hero] ? ' · ' + handKey(hs[i].hole[hs[i].hero]) + (ph === 'all' && posWhole(F.pos) ? ' GTO ' + fmtS(GTOV(hs[i]).ev) : '') : '') + (hs[i].SU ? ' · setup ' + hs[i].SU.keys.join(' vs ') : ''), onPick: (i) => openReplayer(hs, i, 'Graphique des chips'), badge: LB.html, badgeCls: LB.cls });
     legend(series, 'chips');
   } else if (u.dash === 'br') {
     const C = F.C;
@@ -1556,7 +1572,7 @@ function legend(series, key) {
   const q = (s) => s.help ? '<button class="qm sm" data-help="' + s.help + '" aria-label="À quoi correspond ' + esc(s.name) + ' ?">?</button>' : '';
   let h = series.filter(s => s.fixed).map(s => '<span class="lg lg-fix"><span class="lgn"><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>' + q(s) + '</span>').join('');
   h += series.filter(s => !s.more && !s.chk && !s.fixed).map(s => '<span class="lg' + (s.on ? '' : ' off') + '"><button data-ser="' + key + ':' + s.k + '" aria-pressed="' + s.on + '"><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
-  h += series.filter(s => s.chk).map(s => '<span class="lg lg-chk' + (s.on ? ' on' : '') + (s.na ? ' na' : '') + '"><button role="checkbox"' + (s.na ? ' disabled title="Disponible seulement avec toutes les mains"' : '') + ' aria-checked="' + s.on + '" data-ser="' + key + ':' + s.k + '"><span class="ck"></span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
+  h += series.filter(s => s.chk).map(s => '<span class="lg lg-chk' + (s.on ? ' on' : '') + (s.na ? ' na' : '') + '"><button role="checkbox"' + (s.na ? ' disabled title="Disponible pour un siège entier, avec le bouton Tout"' : '') + ' aria-checked="' + s.on + '" data-ser="' + key + ':' + s.k + '"><span class="ck"></span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</button>' + q(s) + '</span>').join('');
   const more = series.filter(s => s.more);
   if (more.length) {
     const open = S.ui.moreOpen === key, n = more.filter(s => s.on).length;
@@ -1691,7 +1707,7 @@ function rvRow(x) {
 function viewSpins() {
   const u = S.ui.sp || (S.ui.sp = { sort: 'date', dir: -1 });
   const key = { date: (t) => t.start, ev: (t) => t.ev, profit: (t) => t.complete ? t.profit : -1e9, hands: (t) => t.hands.length }[u.sort];
-  const T = F.T.slice().sort((a, b) => (key(a) - key(b)) * u.dir || b.start - a.start);
+  const T = F.T0.slice().sort((a, b) => (key(a) - key(b)) * u.dir || b.start - a.start);
   const th = (k, l, n) => '<th class="sort' + (n ? ' n' : '') + '" data-spsort="' + k + '">' + l + (u.sort === k ? (u.dir < 0 ? ' ↓' : ' ↑') : '') + '</th>';
   return '<div class="bar"><button class="chip' + (u.sort === 'ev' && u.dir === 1 ? ' on' : '') + '" data-spsort-preset="worst">Pires spins (cEV)</button><button class="chip' + (u.sort === 'ev' && u.dir === -1 ? ' on' : '') + '" data-spsort-preset="best">Meilleurs spins</button><span class="note">Clic sur un spin : le rejouer main par main.</span></div>' +
     '<div class="panel" style="padding:0"><div class="scroll"><table><thead><tr>' + th('date', 'Début') + '<th class="n">Buy-in</th><th class="n">Multi.</th><th>Adversaires</th>' + th('hands', 'Mains', 1) + '<th class="n">Tables</th><th class="n">Place</th>' + th('ev', 'cEV', 1) + th('profit', 'Profit', 1) + '<th></th></tr></thead><tbody>' +
@@ -1813,7 +1829,7 @@ function viewSettings() {
     '<div class="row"><button class="btn" data-act="resetOv">Effacer les corrections manuelles</button></div></div>' +
     '<div class="panel"><h3>Argent</h3><label class="f" for="sRake">Rake de la grille (%)<input type="number" id="sRake" step="0.1" min="0" max="30" value="' + S.prefs.rakeEff + '"><span class="note">Sert à l\'EV profit : prize pool moyen = 3 × buy-in × (1 − rake). La grille officielle Betclic donne ' + fmtN(GRID_RAKE, 1) + ' % (multiplicateur moyen x' + fmtN(expMult(10), 2) + ').</span></label>' +
     '<label class="f" for="sRb">Rakeback (% du rake payé)<input type="number" id="sRb" step="1" min="0" max="100" value="' + S.prefs.rakeback + '"></label><div class="row"><button class="btn primary" data-act="saveMoney">Appliquer</button></div></div>' +
-    '<div class="panel"><h3>Sauvegarde des réglages</h3><p class="note" style="font-size:13px">Tes corrections Reg/Fish, favoris et réglages restent dans ce navigateur. Exporte-les de temps en temps, ou pour les passer sur un autre ordinateur.</p><div class="row"><button class="btn" data-exportprefs="1">Exporter mes réglages</button><label class="btn" for="prefsIn" style="cursor:pointer">Restaurer une sauvegarde</label><input type="file" id="prefsIn" accept=".json,application/json" style="display:none"></div></div>' +
+    '<div class="panel"><h3>Sauvegarde des réglages</h3><p class="note" style="font-size:13px">Tes corrections Reg/Fish, favoris et réglages restent dans ce navigateur. Exporte-les de temps en temps, ou pour les passer sur un autre ordinateur.</p><div class="row"><button class="btn" data-exportprefs="1">Exporter mes réglages</button><label class="btn" for="prefsIn" style="cursor:pointer">Restaurer une sauvegarde</label><span class="note" style="align-self:center">Version de l\'appli : ' + APP.d + '</span><input type="file" id="prefsIn" accept=".json,application/json" style="display:none"></div></div>' +
     '<div class="panel"><h3>Où sont gardées tes données</h3><p class="note" style="font-size:13px">Les mains sont stockées dans ce navigateur, sur ton ordinateur : rien n\'est envoyé sur internet. Si tu vides la base, un clic sur « Mettre à jour » relit tout ton dossier. Tes réglages, corrections de statut et favoris ' + (S.cloud ? 'sont aussi sauvegardés sur ton compte Claude et te suivent sur tes autres appareils.' : 'sont gardés dans ce navigateur.') + '</p><p class="note">Heures affichées dans le fuseau de ton appareil (' + esc(Intl.DateTimeFormat().resolvedOptions().timeZone || 'local') + ').</p></div></div>';
 }
 
@@ -2131,7 +2147,7 @@ const HELP = {
     ['#3b82f6', 'Chips avec showdown', 'La part gagnée ou perdue dans les mains allées à l\'abattage (showdown).'],
     ['#ef4444', 'Chips sans showdown', 'La part gagnée ou perdue sans abattage : pots ramassés parce que l\'adversaire a foldé, blindes perdues en foldant. Si elle monte, tu voles bien.'],
     ['#fb923c', 'cEV', 'Tes chips si chaque all-in avait été payé à ton équité au moment du tapis. C\'est ta vraie performance, sans la chance des all-in.'],
-    ['#22d3ee', 'GTO', '<p>Ce qu\'aurait gagné un joueur GTO <b>avec tes cartes</b>, à ta place et avec les mêmes tapis, contre d\'autres joueurs GTO.</p><p>Elle ne dépend pas de tes décisions. Elle monte quand tu reçois de bonnes mains, elle descend quand tu reçois des poubelles. En moyenne elle reste autour de 0.</p><p>Si ta <i class="hd" style="background:#fb923c"></i><b>cEV</b> est au-dessus, tu gagnes plus que la GTO avec les mêmes cartes. C\'est la même idée que la bleue de PST2 : sur tes mains au bouton, les deux totaux sont à environ 2 % l\'un de l\'autre. Le détail est dans l\'onglet <b>Cartes</b>.</p><p>Elle disparaît avec le filtre Préflop ou Postflop : la valeur GTO d\'une main compte toutes les suites possibles, on ne peut donc pas la comparer à une partie des mains.</p>'],
+    ['#22d3ee', 'GTO', '<p>Ce qu\'aurait gagné un joueur GTO <b>avec tes cartes</b>, à ta place et avec les mêmes tapis, contre d\'autres joueurs GTO.</p><p>Elle ne dépend pas de tes décisions. Elle monte quand tu reçois de bonnes mains, elle descend quand tu reçois des poubelles. En moyenne elle reste autour de 0.</p><p>Si ta <i class="hd" style="background:#fb923c"></i><b>cEV</b> est au-dessus, tu gagnes plus que la GTO avec les mêmes cartes. C\'est la même idée que la bleue de PST2 : sur tes mains au bouton, les deux totaux sont à environ 2 % l\'un de l\'autre. Le détail est dans l\'onglet <b>Cartes</b>.</p><p>Pour comparer à un poste précis : Filtres → Position. Elle disparaît avec Préflop, Postflop ou une situation comme « SB vs BTN » : la valeur GTO d\'une main compte toutes les suites possibles, on ne peut donc pas la comparer à une partie des mains.</p>'],
     [null, 'Tout / Préflop / Postflop', '<p><b>Préflop</b> : mains où tu n\'as plus rien eu à décider après le flop (fold, blindes volées, all-in avant le flop). <b>Postflop</b> : mains où tu as joué au moins un coup après le flop.</p><p>Les deux s\'additionnent pour donner Tout, comme les cases Préflop et Postflop du tableau de bord.</p>']],
     f: 'Le badge en haut à gauche compare Chips et EV : l\'écart est ta chance aux all-in, et le pourcentage indique la probabilité d\'être au moins aussi chanceux (ou malchanceux) sur ce nombre d\'all-in. Clique sur un point de la courbe pour ouvrir la main dans le replayer.' },
   cards: { t: 'Distribution des cartes', i: [
@@ -2431,9 +2447,9 @@ function cdHands() {
 }
 // spread of (cEV - GTO) per hand over the whole database: what play, opponents and flops make vary from hand to hand
 function cdNoise() {
-  if (S.cdN && S.cdN.k === S.hands.length) return S.cdN.v;
-  let n = 0, a = 0, b = 0; for (const h of S.hands) if (h.hero) { const x = EVc(h, h.hero) - GTOV(h).ev; n++; a += x; b += x * x; }
-  const v = n > 30 ? b / n - (a / n) ** 2 : NaN; S.cdN = { k: S.hands.length, v }; return v;
+  const ck = S.hands.length + '|' + F.pos.join(); if (S.cdN && S.cdN.k === ck) return S.cdN.v;
+  let n = 0, a = 0, b = 0; for (const h of S.hands) if (h.hero && (!F.pos.length || F.pos.some(k => posMatch(h, k)))) { const x = EVc(h, h.hero) - GTOV(h).ev; n++; a += x; b += x * x; }
+  const v = n > 30 ? b / n - (a / n) ** 2 : NaN; S.cdN = { k: ck, v }; return v;
 }
 const CD_Q = [['TT+ et AK', k => PF_PCT[k] <= PF_PCT.TT + 1e-9 || k.slice(0, 2) === 'AK'], ['Paires', k => k.length === 2], ['Un as', k => k[0] === 'A'], ['Top 20 %', k => PF_PCT[k] <= 20], ['Pire tiers', k => PF_PCT[k] > 66.7]];
 let CD_EXP = null;
@@ -2441,13 +2457,14 @@ function cdExpected() { if (!CD_EXP) CD_EXP = CD_Q.map(([, f]) => Object.keys(PF
 function cdStats(H) {
   const r = { n: H.length, ev: 0, g: 0, m: 0, vr: 0, ai: 0, q: CD_Q.map(() => 0) };
   for (const h of H) { const g = GTOV(h), e = EVc(h, h.hero), k = handKey(h.hole[h.hero]); r.ev += e; r.g += g.ev; r.m += g.mean; r.vr += g.vr; r.ai += NET(h, h.hero) - e; CD_Q.forEach(([, f], i) => { if (f(k)) r.q[i]++; }); }
-  r.luck = r.g - r.m; r.z = r.vr > 0 ? r.luck / Math.sqrt(r.vr) : 0; r.p = normCdf(r.z) * 100; r.rest = r.ev - r.luck; r.rci = 1.96 * Math.sqrt(cdNoise() * r.n);
+  r.luck = r.g - r.m; r.z = r.vr > 0 ? r.luck / Math.sqrt(r.vr) : 0; r.p = normCdf(r.z) * 100; r.rest = F.pos.length ? r.ev - r.g : r.ev - r.luck; /* one seat: its average is not 0, so compare with the GTO total */ r.rci = 1.96 * Math.sqrt(cdNoise() * r.n);
   return r;
 }
 const cdWord = (z) => z < -1.6 ? 'très mauvaises' : z < -0.7 ? 'mauvaises' : z <= 0.7 ? 'dans la moyenne' : z <= 1.6 ? 'bonnes' : 'très bonnes';
 const cdCutIdx = (n) => Math.max(1, Math.min(n - 1, Math.round(n * S.ui.cd.cut / 100)));
 const cdPct = (p) => p < 1 ? '< 1 %' : p > 99 ? '> 99 %' : fmtP(p);
 function viewCards() {
+  if (!posWhole(F.pos)) return '<div class="panel empty">La valeur GTO d\'une main compte toutes les suites possibles : elle n\'existe que pour un siège entier. Choisis BTN, SB ou BB dans Filtres → Position.</div>';
   const D = cdHands();
   if (D.H.length < 4) return '<div class="panel empty">Pas assez de mains dans cette période.</div>';
   const lab = (s) => { const d = new Date(s.end), z = (x) => String(x).padStart(2, '0'); return fmtDate(s.start, true) + ' → ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ' · ' + s.T.length + ' spin' + (s.T.length > 1 ? 's' : ''); };
@@ -2463,9 +2480,9 @@ function cdBody(H) {
   const row = (l, f, k) => '<tr' + (k ? ' class="' + k + '"' : '') + '><th scope="row">' + l + '</th>' + all.map(r => '<td>' + f(r) + '</td>').join('') + '</tr>';
   const v = (x) => '<b class="' + cls(Math.round(x)) + '">' + fmtS(Math.round(x)) + '</b>';
   const noisy = Math.abs(C.rest) <= C.rci;
-  const say = '<div class="cd-say"><b>2e partie : cartes ' + cdWord(C.z) + '</b><p>Ta cEV y fait ' + v(C.ev) + ' chips. Tes cartes y comptent pour ' + v(C.luck) + ' : ' + (C.p <= 50 ? cdPct(C.p) + ' des tirages auraient été pires.' : cdPct(100 - C.p) + ' des tirages auraient été meilleurs.') + '</p><p>Le reste, ' + v(C.rest) + ', mélange ton jeu, celui des autres et les flops' + (isFinite(C.rci) ? (noisy ? ' : c\'est dans le bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', ça ne prouve pas que tu as mal joué.' : '.') : ' : c\'est au-delà du bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', va revoir ces mains.' : ', très bon signe.')) : '.') + '</p></div>';
+  const say = '<div class="cd-say"><b>2e partie : cartes ' + cdWord(C.z) + '</b><p>Ta cEV y fait ' + v(C.ev) + ' chips. Tes cartes y comptent pour ' + v(C.luck) + ' : ' + (C.p <= 50 ? cdPct(C.p) + ' des tirages auraient été pires.' : cdPct(100 - C.p) + ' des tirages auraient été meilleurs.') + '</p><p>' + (F.pos.length ? 'L\'écart avec la GTO, ' : 'Le reste, ') + v(C.rest) + ', mélange ton jeu, celui des autres et les flops' + (isFinite(C.rci) ? (noisy ? ' : c\'est dans le bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', ça ne prouve pas que tu as mal joué.' : '.') : ' : c\'est au-delà du bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', va revoir ces mains.' : ', très bon signe.')) : '.') + '</p></div>';
   $('#cdBody').innerHTML = say + '<div class="cd-t"><table><thead><tr><td></td><th scope="col">Tout</th><th scope="col">1re partie</th><th scope="col">2e partie</th></tr></thead><tbody>' +
-    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Courbe GTO', r => v(r.g)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row('Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
+    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Courbe GTO', r => v(r.g)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row(F.pos.length ? 'cEV − GTO' : 'Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
     '<tr class="sep"><th colspan="4">Mains reçues <span>/ attendues</span></th></tr>' + CD_Q.map(([l], i) => row(l, r => '<b>' + r.q[i] + '</b><small> / ' + fmtN(X[i] * r.n, X[i] * r.n < 10 ? 1 : 0) + '</small>')).join('') + '</tbody></table></div>';
 }
 function cdChart(H) {
@@ -3058,7 +3075,8 @@ window.addEventListener('hashchange', () => { $('#main').scrollTop = 0; render()
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-rfq]')) setTimeout(() => { const q = document.getElementById('tq'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
   if (FM.draft && $('.fm')) { fmClick(e); return; }
-  const sy = e.target.closest('[data-sync],[data-pickdir],[data-exportprefs]'); if (sy) { if (sy.dataset.pickdir) pickDir(); else if (sy.dataset.exportprefs) exportPrefs(); else syncDir(true); return; }
+  if (e.target.closest('[data-fclr]')) { S.filters.pos = []; F = filtered(); render(); return; }
+  const sy = e.target.closest('[data-sync],[data-pickdir],[data-exportprefs]'); if (sy) { if (sy.dataset.pickdir) pickDir(); else if (sy.dataset.exportprefs) exportPrefs(); else syncAll(); return; }
   const fo = e.target.closest('[data-fopen]'); if (fo) { openFilters(fo.dataset.fopen); return; }
   const r = e.target.closest('[data-rp],[data-rpgo]');
   if (r) { if (r.dataset.rpgo != null) { rpStop(); RP.step = +r.dataset.rpgo; rpUpdate(); return; } if (r.dataset.rp === 'bg' && e.target !== r) return; rpCmd(r.dataset.rp); return; }
@@ -3339,6 +3357,19 @@ function rpCmd(c) {
 function openSpin(gid) { const t = S.tours.find(z => z.gid === gid); if (t) openReplayer(t.hands, 0, 'Spin du ' + fmtDate(t.start, true) + ' · x' + t.mult + ' · ' + (t.place ? (t.place === 1 ? '1er' : t.place + 'e') : 'incomplet') + ' · cEV ' + fmtS(t.ev)); }
 
 // ---------- installable app: linked hand-history folder, offline, backups ----------
+// new versions of the app itself (the folder sync only brings new hands)
+const APP = { v: 'c878d671bc', d: '22/12/2026 15:35', next: null };
+async function checkApp() {
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); APP.next = j.v && j.v !== APP.v ? j : null; } } catch (e) { }
+  renderSync(); return !!APP.next;
+}
+async function reloadApp() { try { await Promise.all(['./', './index.html'].map(u => fetch(u, { cache: 'reload' }))); } catch (e) { } location.reload(); }
+// the « Mettre à jour » button: new hands, then the new version of the app if there is one
+async function syncAll() {
+  if (APP.next) { toast('Nouvelle version : rechargement…'); return reloadApp(); }
+  const p = checkApp(); await syncDir(true);
+  if (await p) { toast('Nouvelle version de l\'appli : rechargement…'); setTimeout(reloadApp, 900); }
+}
 const FSA = { handle: null, name: '', last: 0, busy: false, perm: 'none' };
 const KV = {
   get(k) { return new Promise(res => { try { const q = IDB.db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); } catch (e) { res(undefined); } }); },
@@ -3383,6 +3414,7 @@ async function syncDir(gesture, quiet) {
 }
 function renderSync() {
   const b = $('#syncBtn'), s = $('#syncState'); if (!b) return;
+  if (APP.next && !FSA.busy) { b.disabled = false; b.textContent = '⟳ Nouvelle version'; s.textContent = 'clique pour recharger l\'appli'; return; }
   if (!fsaOk()) { b.textContent = 'Importer des mains'; s.textContent = ''; return; }
   b.disabled = FSA.busy;
   b.textContent = FSA.busy ? 'Mise à jour…' : FSA.handle ? '⟳ Mettre à jour' : 'Relier mon dossier';
@@ -3414,6 +3446,13 @@ async function pwaInit() {
     if (h) { FSA.handle = h; FSA.name = h.name; try { FSA.perm = await h.queryPermission({ mode: 'read' }); } catch (e) { } }
   }
   renderSync(); if (currentView() === 'imports') render();
+  // opened on an old copy: reload once by itself
+  if (await Promise.race([checkApp(), new Promise(r => setTimeout(r, 4000, false))])) {
+    let seen = null; try { seen = sessionStorage.getItem('st_rl'); sessionStorage.setItem('st_rl', APP.next.v); } catch (e) { seen = APP.next.v; }
+    if (seen !== APP.next.v) return reloadApp();
+  }
+  setInterval(checkApp, 180000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkApp(); });
   if (FSA.perm === 'granted') syncDir(false, true);
   setInterval(() => { if (FSA.handle && FSA.perm === 'granted' && !document.hidden) syncDir(false, true); }, 180000);
   setInterval(renderSync, 60000);

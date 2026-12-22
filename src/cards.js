@@ -22,9 +22,9 @@ function cdHands() {
 }
 // spread of (cEV - GTO) per hand over the whole database: what play, opponents and flops make vary from hand to hand
 function cdNoise() {
-  if (S.cdN && S.cdN.k === S.hands.length) return S.cdN.v;
-  let n = 0, a = 0, b = 0; for (const h of S.hands) if (h.hero) { const x = EVc(h, h.hero) - GTOV(h).ev; n++; a += x; b += x * x; }
-  const v = n > 30 ? b / n - (a / n) ** 2 : NaN; S.cdN = { k: S.hands.length, v }; return v;
+  const ck = S.hands.length + '|' + F.pos.join(); if (S.cdN && S.cdN.k === ck) return S.cdN.v;
+  let n = 0, a = 0, b = 0; for (const h of S.hands) if (h.hero && (!F.pos.length || F.pos.some(k => posMatch(h, k)))) { const x = EVc(h, h.hero) - GTOV(h).ev; n++; a += x; b += x * x; }
+  const v = n > 30 ? b / n - (a / n) ** 2 : NaN; S.cdN = { k: ck, v }; return v;
 }
 const CD_Q = [['TT+ et AK', k => PF_PCT[k] <= PF_PCT.TT + 1e-9 || k.slice(0, 2) === 'AK'], ['Paires', k => k.length === 2], ['Un as', k => k[0] === 'A'], ['Top 20 %', k => PF_PCT[k] <= 20], ['Pire tiers', k => PF_PCT[k] > 66.7]];
 let CD_EXP = null;
@@ -32,13 +32,14 @@ function cdExpected() { if (!CD_EXP) CD_EXP = CD_Q.map(([, f]) => Object.keys(PF
 function cdStats(H) {
   const r = { n: H.length, ev: 0, g: 0, m: 0, vr: 0, ai: 0, q: CD_Q.map(() => 0) };
   for (const h of H) { const g = GTOV(h), e = EVc(h, h.hero), k = handKey(h.hole[h.hero]); r.ev += e; r.g += g.ev; r.m += g.mean; r.vr += g.vr; r.ai += NET(h, h.hero) - e; CD_Q.forEach(([, f], i) => { if (f(k)) r.q[i]++; }); }
-  r.luck = r.g - r.m; r.z = r.vr > 0 ? r.luck / Math.sqrt(r.vr) : 0; r.p = normCdf(r.z) * 100; r.rest = r.ev - r.luck; r.rci = 1.96 * Math.sqrt(cdNoise() * r.n);
+  r.luck = r.g - r.m; r.z = r.vr > 0 ? r.luck / Math.sqrt(r.vr) : 0; r.p = normCdf(r.z) * 100; r.rest = F.pos.length ? r.ev - r.g : r.ev - r.luck; /* one seat: its average is not 0, so compare with the GTO total */ r.rci = 1.96 * Math.sqrt(cdNoise() * r.n);
   return r;
 }
 const cdWord = (z) => z < -1.6 ? 'très mauvaises' : z < -0.7 ? 'mauvaises' : z <= 0.7 ? 'dans la moyenne' : z <= 1.6 ? 'bonnes' : 'très bonnes';
 const cdCutIdx = (n) => Math.max(1, Math.min(n - 1, Math.round(n * S.ui.cd.cut / 100)));
 const cdPct = (p) => p < 1 ? '< 1 %' : p > 99 ? '> 99 %' : fmtP(p);
 function viewCards() {
+  if (!posWhole(F.pos)) return '<div class="panel empty">La valeur GTO d\'une main compte toutes les suites possibles : elle n\'existe que pour un siège entier. Choisis BTN, SB ou BB dans Filtres → Position.</div>';
   const D = cdHands();
   if (D.H.length < 4) return '<div class="panel empty">Pas assez de mains dans cette période.</div>';
   const lab = (s) => { const d = new Date(s.end), z = (x) => String(x).padStart(2, '0'); return fmtDate(s.start, true) + ' → ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ' · ' + s.T.length + ' spin' + (s.T.length > 1 ? 's' : ''); };
@@ -54,9 +55,9 @@ function cdBody(H) {
   const row = (l, f, k) => '<tr' + (k ? ' class="' + k + '"' : '') + '><th scope="row">' + l + '</th>' + all.map(r => '<td>' + f(r) + '</td>').join('') + '</tr>';
   const v = (x) => '<b class="' + cls(Math.round(x)) + '">' + fmtS(Math.round(x)) + '</b>';
   const noisy = Math.abs(C.rest) <= C.rci;
-  const say = '<div class="cd-say"><b>2e partie : cartes ' + cdWord(C.z) + '</b><p>Ta cEV y fait ' + v(C.ev) + ' chips. Tes cartes y comptent pour ' + v(C.luck) + ' : ' + (C.p <= 50 ? cdPct(C.p) + ' des tirages auraient été pires.' : cdPct(100 - C.p) + ' des tirages auraient été meilleurs.') + '</p><p>Le reste, ' + v(C.rest) + ', mélange ton jeu, celui des autres et les flops' + (isFinite(C.rci) ? (noisy ? ' : c\'est dans le bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', ça ne prouve pas que tu as mal joué.' : '.') : ' : c\'est au-delà du bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', va revoir ces mains.' : ', très bon signe.')) : '.') + '</p></div>';
+  const say = '<div class="cd-say"><b>2e partie : cartes ' + cdWord(C.z) + '</b><p>Ta cEV y fait ' + v(C.ev) + ' chips. Tes cartes y comptent pour ' + v(C.luck) + ' : ' + (C.p <= 50 ? cdPct(C.p) + ' des tirages auraient été pires.' : cdPct(100 - C.p) + ' des tirages auraient été meilleurs.') + '</p><p>' + (F.pos.length ? 'L\'écart avec la GTO, ' : 'Le reste, ') + v(C.rest) + ', mélange ton jeu, celui des autres et les flops' + (isFinite(C.rci) ? (noisy ? ' : c\'est dans le bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', ça ne prouve pas que tu as mal joué.' : '.') : ' : c\'est au-delà du bruit normal (± ' + fmtN(C.rci) + ')' + (C.rest < 0 ? ', va revoir ces mains.' : ', très bon signe.')) : '.') + '</p></div>';
   $('#cdBody').innerHTML = say + '<div class="cd-t"><table><thead><tr><td></td><th scope="col">Tout</th><th scope="col">1re partie</th><th scope="col">2e partie</th></tr></thead><tbody>' +
-    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Courbe GTO', r => v(r.g)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row('Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
+    row('Mains', r => fmtN(r.n)) + row('cEV', r => v(r.ev)) + row('Courbe GTO', r => v(r.g)) + row('Chance de cartes', r => v(r.luck), 'hl') + row('Mieux que (tirages)', r => cdPct(r.p)) + row(F.pos.length ? 'cEV − GTO' : 'Reste', r => v(r.rest)) + row('Chance all-in', r => v(r.ai)) +
     '<tr class="sep"><th colspan="4">Mains reçues <span>/ attendues</span></th></tr>' + CD_Q.map(([l], i) => row(l, r => '<b>' + r.q[i] + '</b><small> / ' + fmtN(X[i] * r.n, X[i] * r.n < 10 ? 1 : 0) + '</small>')).join('') + '</tbody></table></div>';
 }
 function cdChart(H) {

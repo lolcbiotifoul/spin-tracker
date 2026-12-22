@@ -1,5 +1,13 @@
 // ---------- filters (modal like the old tracker) ----------
-function defaultFilters() { return { date: { mode: 'all', hours: 6, spins: 100, d1: '', d2: '' }, dom: { on: false, a: 1, b: 15 }, hod: { on: false, a: 20, b: 2 }, bis: [], mults: [], tables: [], profile: 'all' }; }
+function defaultFilters() { return { date: { mode: 'all', hours: 6, spins: 100, d1: '', d2: '' }, dom: { on: false, a: 1, b: 15 }, hod: { on: false, a: 20, b: 2 }, bis: [], mults: [], tables: [], pos: [], profile: 'all' }; }
+// position filter: keeps only hero's hands at the chosen seats; each spin's chip totals are recomputed on those hands (euros stay those of the whole spin)
+function posTour(t, P) {
+  const hs = t.hands.filter(h => P.some(k => posMatch(h, k))); if (!hs.length) return null;
+  const r = Object.assign({}, t, { hands: hs, net: 0, ev: 0, vr: 0, evA: 0, evPre: 0, nPre: 0, su: 0, huEv: null });
+  for (const h of hs) { const x = EVc(h, t.hero); r.net += NET(h, t.hero); r.ev += x; r.vr += VRc(h, t.hero); r.evA += EVa(h, t.hero); if (!h.post) { r.evPre += x; r.nPre++; } if (h.SU && h.SU.adj[t.hero] != null) r.su++; if (h.n === 2) r.huEv = (r.huEv || 0) + x; }
+  r.evPost = r.ev - r.evPre; return r;
+}
+const posWhole = (P) => P.every(k => !k.includes(' vs ')); // the GTO value of a hand covers every line, so it only fits whole seats
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
 const dayMs = (s, end) => s ? new Date(s + (end ? 'T23:59:59' : 'T00:00:00')).getTime() : (end ? Infinity : -Infinity);
 function dateRange(f) {
@@ -36,9 +44,11 @@ function filtered() {
     return true;
   });
   if (f.date.mode === 'spins') T = T.slice(-Math.max(1, +f.date.spins || 1));
+  const T0 = T, pos = f.pos || [];
+  if (pos.length) T = T.map(t => posTour(t, pos)).filter(Boolean);
   const hands = []; for (const t of T) for (const h of t.hands) hands.push(h);
   hands.sort((x, y) => x.ts - y.ts);
-  return { T, C: T.filter(t => t.complete), H: hands };
+  return { T, C: T.filter(t => t.complete), H: hands, T0, C0: T0.filter(t => t.complete), pos };
 }
 function frDate(s) { if (!s) return '…'; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y.slice(2); }
 function dateLabel(f) {
@@ -46,10 +56,11 @@ function dateLabel(f) {
   return ({ all: 'Tout', today: "Aujourd'hui", yesterday: 'Hier', week: 'Cette semaine', month: 'Ce mois-ci', year: 'Cette année', hours: d.hours + ' dernières heures', spins: d.spins + ' derniers spins', d7: '7 derniers jours', d30: '30 derniers jours', d365: '365 derniers jours',
     since: 'Depuis le ' + frDate(d.d1), until: "Jusqu'au " + frDate(d.d1), between: frDate(d.d1) + ' → ' + frDate(d.d2), on: 'Le ' + frDate(d.d1) })[d.mode] || 'Tout';
 }
-function activeCount(f) { return f.bis.length + f.mults.length + f.tables.length + (f.profile !== 'all' ? 1 : 0) + (f.dom.on ? 1 : 0) + (f.hod.on ? 1 : 0); }
+function activeCount(f) { return f.bis.length + f.mults.length + f.tables.length + (f.pos || []).length + (f.profile !== 'all' ? 1 : 0) + (f.dom.on ? 1 : 0) + (f.hod.on ? 1 : 0); }
+function posLabel(P) { return POSOPTS.filter(([k]) => P.includes(k)).map(x => x[1]).join(' + '); }
 function filterBar(extra) {
   const f = S.filters, n = activeCount(f);
-  return '<div style="display:flex;gap:6px"><button class="btn" data-fopen="date">Date : ' + esc(dateLabel(f)) + '</button><button class="btn' + (n ? ' on-acc' : '') + '" data-fopen="bis"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtres' + (n ? ' (' + n + ')' : '') + '</button></div>' + (extra || '');
+  return '<div style="display:flex;gap:6px"><button class="btn" data-fopen="date">Date : ' + esc(dateLabel(f)) + '</button>' + ((f.pos || []).length ? '<button class="btn" data-fclr="pos" title="Retirer le filtre de position">' + esc(posLabel(f.pos)) + ' ✕</button>' : '') + '<button class="btn' + (n ? ' on-acc' : '') + '" data-fopen="bis"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtres' + (n ? ' (' + n + ')' : '') + '</button></div>' + (extra || '');
 }
 const FM = { tab: 'date', draft: null };
 function openFilters(tab) { FM.tab = tab || 'date'; FM.draft = JSON.parse(JSON.stringify(S.filters)); renderFilters(); }
@@ -62,7 +73,7 @@ const IC_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const IC_CLK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function renderFilters() {
   const f = FM.draft, d = f.date, tab = FM.tab;
-  const tabs = [['date', 'Date'], ['bis', 'Buy-ins'], ['mults', 'Multiplicateurs'], ['tables', 'Nombre de tables'], ['opp', 'Adversaires']];
+  const tabs = [['date', 'Date'], ['bis', 'Buy-ins'], ['mults', 'Multiplicateurs'], ['tables', 'Nombre de tables'], ['pos', 'Position'], ['opp', 'Adversaires']];
   let body = '';
   if (tab === 'date') {
     const di = (id, v) => '<input type="date" id="' + id + '" value="' + esc(v) + '">';
@@ -80,6 +91,11 @@ function renderFilters() {
       '<h4>Jours du mois</h4><div class="fm-card fm-tog' + (f.dom.on ? ' on' : '') + '" data-ftoggle="dom" role="button" tabindex="0"><span class="fm-ic">' + IC_CAL + '</span>Du <input type="number" id="fmDomA" min="1" max="31" value="' + f.dom.a + '" aria-label="Premier jour"> au <input type="number" id="fmDomB" min="1" max="31" value="' + f.dom.b + '" aria-label="Dernier jour"> de chaque mois</div>' +
       '<h4>Heures de la journée</h4><div class="fm-card fm-tog' + (f.hod.on ? ' on' : '') + '" data-ftoggle="hod" role="button" tabindex="0"><span class="fm-ic">' + IC_CLK + '</span>De <input type="number" id="fmHodA" min="0" max="23" value="' + f.hod.a + '" aria-label="Heure de début"> h à <input type="number" id="fmHodB" min="0" max="24" value="' + f.hod.b + '" aria-label="Heure de fin"> h, tous les jours</div>' +
       '<p class="note">Les filtres de date portent sur l\'heure de début du spin, dans ton fuseau horaire. Une plage d\'heures peut passer minuit (de 20 h à 2 h).</p>';
+  } else if (tab === 'pos') {
+    const P = f.pos || [], card = ([k, l]) => '<div class="fm-card' + (P.includes(k) ? ' on' : '') + '" data-ftog="pos" data-val="' + k + '" role="button" tabindex="0">' + l + '<span class="sub">' + fmtN(S.hands.filter(h => h.hero && posMatch(h, k)).length) + ' mains</span></div>', O = (w) => POSOPTS.filter(([k]) => k.includes(' vs ') === w).map(card).join('');
+    body = '<h4>Siège entier <span class="sub">avec la courbe GTO (aucun sélectionné = tous)</span></h4><div class="fm-row6" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">' + O(false) + '</div>' +
+      '<h4>Situation précise <span class="sub">sans courbe GTO</span></h4><div class="fm-row6" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">' + O(true) + '</div>' +
+      '<p class="note">La cEV devient celle de ces mains, par spin où tu as joué à cette position. Les montants en euros restent ceux des spins entiers : on ne peut pas rattacher un gain à une position.</p>';
   } else if (tab === 'opp') {
     body = '<h4>Adversaires du spin</h4><div class="fm-row6" style="grid-template-columns:repeat(3,1fr)">' + [['all', 'Tous'], ['noreg', 'Sans reg'], ['reg', 'Avec au moins un reg']].map(([k, l]) => '<div class="fm-card' + (f.profile === k ? ' on' : '') + '" data-fprof="' + k + '" role="button" tabindex="0">' + l + '</div>').join('') + '</div>';
   } else {
@@ -117,7 +133,7 @@ function fmClick(e) {
   if (d.ftab) FM.tab = d.ftab;
   else if (d.fmode) f.date.mode = d.fmode;
   else if (d.ftoggle) f[d.ftoggle].on = !f[d.ftoggle].on;
-  else if (d.ftog) { const arr = f[d.ftog], v = +d.val, i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
+  else if (d.ftog) { const arr = f[d.ftog] = f[d.ftog] || [], v = d.ftog === 'pos' ? d.val : +d.val, i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
   else if (d.fprof) f.profile = d.fprof;
   else if (d.fact === 'reset') FM.draft = defaultFilters();
   else if (d.fact === 'apply') { S.filters = FM.draft; closeFilters(); F = filtered(); render(); return false; }

@@ -21,13 +21,17 @@ s = s[:i] + s[j:]
 rep("  connectCloud();\n})();", "  pwaInit();\n})();")
 rep("/*REPLAYER*/" if "/*REPLAYER*/" in s else "// ---------- boot ----------", open('pwa.js').read() + "\n// ---------- boot ----------")
 rep("  let h = '<div class=\"drop\" id=\"drop\">", "  let h = folderPanel() + '<div class=\"drop\" id=\"drop\">")
-rep("  const fo = e.target.closest('[data-fopen]');", "  const sy = e.target.closest('[data-sync],[data-pickdir],[data-exportprefs]'); if (sy) { if (sy.dataset.pickdir) pickDir(); else if (sy.dataset.exportprefs) exportPrefs(); else syncDir(true); return; }\n  const fo = e.target.closest('[data-fopen]');")
+rep("  const fo = e.target.closest('[data-fopen]');", "  const sy = e.target.closest('[data-sync],[data-pickdir],[data-exportprefs]'); if (sy) { if (sy.dataset.pickdir) pickDir(); else if (sy.dataset.exportprefs) exportPrefs(); else syncAll(); return; }\n  const fo = e.target.closest('[data-fopen]');")
 rep("document.addEventListener('change', (e) => {\n", "document.addEventListener('change', (e) => {\n  if (e.target.id === 'prefsIn') { importPrefs(e.target.files[0]); e.target.value = ''; return; }\n")
-rep("    '<div class=\"panel\"><h3>Où sont gardées tes données</h3>", "    '<div class=\"panel\"><h3>Sauvegarde des réglages</h3><p class=\"note\" style=\"font-size:13px\">Tes corrections Reg/Fish, favoris et réglages restent dans ce navigateur. Exporte-les de temps en temps, ou pour les passer sur un autre ordinateur.</p><div class=\"row\"><button class=\"btn\" data-exportprefs=\"1\">Exporter mes réglages</button><label class=\"btn\" for=\"prefsIn\" style=\"cursor:pointer\">Restaurer une sauvegarde</label><input type=\"file\" id=\"prefsIn\" accept=\".json,application/json\" style=\"display:none\"></div></div>' +\n    '<div class=\"panel\"><h3>Où sont gardées tes données</h3>")
+rep("    '<div class=\"panel\"><h3>Où sont gardées tes données</h3>", "    '<div class=\"panel\"><h3>Sauvegarde des réglages</h3><p class=\"note\" style=\"font-size:13px\">Tes corrections Reg/Fish, favoris et réglages restent dans ce navigateur. Exporte-les de temps en temps, ou pour les passer sur un autre ordinateur.</p><div class=\"row\"><button class=\"btn\" data-exportprefs=\"1\">Exporter mes réglages</button><label class=\"btn\" for=\"prefsIn\" style=\"cursor:pointer\">Restaurer une sauvegarde</label><span class=\"note\" style=\"align-self:center\">Version de l\\'appli : ' + APP.d + '</span><input type=\"file\" id=\"prefsIn\" accept=\".json,application/json\" style=\"display:none\"></div></div>' +\n    '<div class=\"panel\"><h3>Où sont gardées tes données</h3>")
 rep("Les mains sont stockées dans ce navigateur.", "Les mains sont stockées dans ce navigateur, sur ton ordinateur : rien n\\'est envoyé sur internet. Si tu vides la base, un clic sur « Mettre à jour » relit tout ton dossier.")
 
+import hashlib, datetime, zoneinfo
+APPV = hashlib.sha1(s.encode()).hexdigest()[:10]; APPD = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y %H:%M')
+rep('__APPV__', APPV); rep('__APPD__', APPD)
 out = 'pwa_site'; shutil.rmtree(out, ignore_errors=True); os.makedirs(out + '/icons')
 open(out + '/index.html', 'w').write(s)
+open(out + '/version.json', 'w').write(json.dumps({'v': APPV, 'd': APPD}))
 open(out + '/manifest.webmanifest', 'w').write(json.dumps({
   "name": "Spin Tracker", "short_name": "Spin Tracker", "description": "Tracker de Spin & Rush Betclic : cEV, positions, regs/fish, replayer.",
   "start_url": "./#tableau", "scope": "./", "display": "standalone", "orientation": "any",
@@ -36,7 +40,7 @@ open(out + '/manifest.webmanifest', 'w').write(json.dumps({
             {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
             {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, ensure_ascii=False, indent=1))
 open(out + '/sw.js', 'w').write("""// Spin Tracker service worker: app shell offline, network first so updates show up at once
-const CACHE = 'spin-tracker-v2';
+const CACHE = 'spin-tracker-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -44,7 +48,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(req).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); return r; })
+    if (/version\\.json$/.test(url.pathname)) return;
+    e.respondWith(fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache' }) : req).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); return r; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
   } else if (/fonts\\.(googleapis|gstatic)\\.com$/.test(url.hostname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { const cp = r.clone(); caches.open(CACHE).then((c) => c.put(req, cp)); return r; })));
