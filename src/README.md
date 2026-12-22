@@ -12,4 +12,7 @@ mkdir -p site && python3 build_pwa.py   # crée pwa_site/ (index.html, sw.js, ma
 - `extra.js` : fenêtres d'aide « ? », menus déroulants, onglet Multiplicateurs
 - `rp.js` / `rp.css` : replayer
 - `fm.js` : filtres
+- `gto.js` : table des valeurs GTO par main (générée par `gto/`)
+- `cards.js` : courbe GTO et onglet Cartes
+- `gto/` : solveur préflop (C) et scripts qui produisent `gto.js`
 - `pwa.js` : dossier lié, synchronisation, sauvegarde des réglages
