@@ -94,7 +94,7 @@ const HELP = {
     [null, 'Écart', 'Réel − théorique : positif = tu as eu de la chance.'],
     [null, 'Par heure', 'Divisé par ton temps de jeu réel (les spins joués en même temps ne comptent qu\'une fois).']] },
   hud: { t: 'Les HUD du Leak Finder', i: [
-    [null, '14+ / 8-14 / 0-8', 'Stack effectif en big blinds au début de la main (le plus petit entre toi et le plus gros adversaire).'],
+    [null, '14+ / 8-14 / 0-8', 'Stack effectif en big blinds au début de la main (le plus petit entre toi et le plus gros adversaire encore dans le coup quand tu parles).'],
     [null, 'BvS, SvB, BU…', 'La situation : BvS = tu es BB face à la SB (bouton foldé), SvB = SB face à la BB, BU = bouton premier à parler, BvBU = BB face à l\'open du bouton (SB foldée), SvBU = SB face à l\'open du bouton.'],
     [null, 'VPiP, LiMP, L/F', 'Joue la main · limp · limp puis fold face à une relance.'],
     [null, 'O, OS, O/FvAi', 'Open raise (hors tapis) · open shove · open puis fold face à un tapis.'],

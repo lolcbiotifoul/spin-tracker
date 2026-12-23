@@ -86,8 +86,8 @@ function hudPre(h, me, add) {
   }
 }
 
-// strict (Stats adverses): no donk when the aggressor is already all-in, no "fold to probe" after his own check
-function hudPost(h, me, g, add, strict) {
+// no donk or probe when the aggressor is already all-in, no "fold to probe" after his own check
+function hudPost(h, me, g, add) {
   if (h.board.length < 3) return;
   const pre = h.acts.filter(a => a.st === 0);
   const folded = new Set(pre.filter(a => a.a === 'f').map(a => a.p)); if (folded.has(me)) return;
@@ -99,7 +99,7 @@ function hudPost(h, me, g, add, strict) {
   const limped = !pfa; let A = limped ? alive[alive.length - 1] : pfa, L = A;
   for (let s = 1; s <= 3; s++) {
     const acts = h.acts.filter(a => a.st === s); if (!acts.length) break;
-    const ai = strict ? new Set(h.acts.filter(a => a.st < s && a.ai).map(a => a.p)) : new Set();
+    const ai = new Set(h.acts.filter(a => a.st < s && a.ai).map(a => a.p));
     const col = s === 1 ? (limped ? 'FL' : 'FR') : s === 2 ? 'T' : 'R', P = g + '.P.';
     let nB = 0, firstB = null, cbet = false, Achk = false, last = null;
     let myFirst = true, faced = false, iChk = false, myAggN = 0, facedR = false;
@@ -119,7 +119,7 @@ function hudPost(h, me, g, add, strict) {
         if (nB > 0 && !faced) {
           faced = true;
           if (nB === 1 && cbet && A !== me) { add(P + 'FVCB.' + col, a.a === 'f'); add(P + 'RVCB.' + col, a.a === 'r'); }
-          if (nB === 1 && s >= 2 && !A && me === L && firstB !== me && !(strict && iChk)) add(P + 'FVPROBE.' + col, a.a === 'f');
+          if (nB === 1 && s >= 2 && !A && me === L && firstB !== me && !iChk) add(P + 'FVPROBE.' + col, a.a === 'f');
           if (iChk) add(P + 'XF.' + col, a.a === 'f');
         }
         if (myAggN && nB > myAggN && !facedR) { facedR = true; add(P + 'FVR.' + col, a.a === 'f'); }

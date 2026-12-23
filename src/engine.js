@@ -259,7 +259,7 @@
     const posOf = {}; for (const p of h.players) posOf[p.name] = p.pos;
     const stackOf = {}; for (const p of h.players) stackOf[p.name] = p.stack;
     const bbAllInPost = h.acts.some(a => a.st === 0 && a.a === 'bb' && a.ai);
-    let raises = 0, curBet = 0; const committed = {}; const seq = [];
+    let raises = 0, curBet = 0; const committed = {}; const seq = []; const out = new Set();
     for (const a of h.acts) {
       if (a.st !== 0) break;
       if (a.a === 'sb' || a.a === 'bb' || a.a === 'ante') { if (a.a !== 'ante') { committed[a.p] = (committed[a.p] || 0) + a.n; curBet = Math.max(curBet, committed[a.p]); } continue; }
@@ -277,7 +277,7 @@
       if (a.a === 'c' && allin && raises === 0) act = 'limp';
       // situation key (actions faced, by others and self, before this decision)
       const key = label + ' | ' + (seq.length ? seq.join(', ') : 'premier à parler');
-      const effBB = effStackBB(h, a.p);
+      const effBB = effStackBB(h, a.p, out);
       I.decisions.push({ key, act, eff: effBB, first: !I.decisions.length });
       // stats
       if (act === 'limp' || act === 'call' || act === 'raise' || act === 'shove') I.vpip = true;
@@ -286,7 +286,7 @@
       if (raises === 1 && I.decisions.length === 1) { I.threeBetOpp = true; if (act === 'raise' || act === 'shove') I.threeBet = true; }
       // update sequence
       const shortPos = h.n === 2 ? pos : pos;
-      seq.push(shortPos + ' ' + act);
+      seq.push(shortPos + ' ' + act); if (act === 'fold') out.add(a.p);
       if (a.a === 'r' || a.a === 'b') raises++;
       committed[a.p] = (committed[a.p] || 0) + a.add;
       curBet = Math.max(curBet, committed[a.p]);
@@ -294,10 +294,13 @@
     return info;
   }
 
-  function effStackBB(h, name) {
+  // against the biggest stack still in: players who folded before the decision do not count.
+  // out = names already folded; by default, those who folded before this player's first preflop action
+  function effStackBB(h, name, out) {
     const me = h.players.find(p => p.name === name); if (!me || !h.bb) return 0;
-    let mx = 0; for (const p of h.players) if (p.name !== name) mx = Math.max(mx, p.stack);
-    return Math.min(me.stack, mx) / h.bb;
+    if (!out) { out = new Set(); for (const a of h.acts) { if (a.st !== 0 || (a.p === name && a.a !== 'sb' && a.a !== 'bb' && a.a !== 'ante')) break; if (a.a === 'f') out.add(a.p); } }
+    const mx = (skip) => { let m = 0; for (const p of h.players) if (p.name !== name && !(skip && out.has(p.name))) m = Math.max(m, p.stack); return m; };
+    return Math.min(me.stack, mx(true) || mx(false)) / h.bb; // everybody folded (walk): back to the whole table
   }
 
   // Postflop stats for a player in a hand

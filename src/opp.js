@@ -73,13 +73,6 @@ const OP_VIEWS = [
   ['post', 'Postflop', ['cb1', 'cb2', 'cb3', 'fc1', 'fc2', 'fc3', 'rc1', 'xf', 'fr', 'bx', 'dk', 'af', 'wt', 'wd']]
 ];
 
-// stack bucket against the biggest stack still in when he first acts (a player who folded before him does not count)
-function opBk(h, me) {
-  const m = h.players.find(p => p.name === me), out = new Set();
-  for (const a of h.acts) { if (a.st !== 0 || a.p === me && !['sb', 'bb', 'ante'].includes(a.a)) break; if (a.a === 'f') out.add(a.p); }
-  let mx = 0; for (const p of h.players) if (p.name !== me && !out.has(p.name)) mx = Math.max(mx, p.stack);
-  return hudBk(Math.min(m.stack, mx) / h.bb);
-}
 let OPC = { key: '', P: null }, OPG = { key: '', G: null };
 function opData() { // Map name -> Map stat key -> { o, x, hs }
   const key = S.hands.length + '|' + (S.hands.length ? S.hands[0].id + S.hands[S.hands.length - 1].id : '');
@@ -93,9 +86,9 @@ function opData() { // Map name -> Map stat key -> { o, x, hs }
       let M = P.get(me); if (!M) P.set(me, M = new Map());
       const put = (k, hit) => { let r = M.get(k); if (!r) M.set(k, r = { o: 0, x: 0, hs: [] }); r.o++; if (hit) r.x++; r.hs.push(h); };
       if (I.decisions.length) { put(g + '.M.VPIP', I.vpip); put(g + '.M.PFR', I.pfr); }
-      const b = opBk(h, me);
+      const b = hudBk(E.effStackBB(h, me));
       hudPre(h, me, (k, hit) => { put(k + '.' + b, hit); put(k + '.a', hit); });
-      hudPost(h, me, g, put, true);
+      hudPost(h, me, g, put);
       if (h.acts.some(a => a.st >= 1 && a.p === me)) { const sd = h.sd && !h.folded[me]; put('x.WTSD', sd); if (sd) put('x.WSD', (h.won[me] || 0) > 0); }
     }
   }
