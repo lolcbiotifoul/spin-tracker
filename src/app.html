@@ -289,6 +289,17 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .cd-leg { display: flex; justify-content: center; }
 @media (max-width: 760px) { .bar > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .bar > .seg button { white-space: nowrap; flex: none; } }
 @media (max-height: 720px) { .cd-side, #cdBody { gap: 5px; } .cd-say { padding: 5px 12px; } .cd-say > b { font-size: 15px; } .cd-say p { font-size: 11.5px; line-height: 1.32; margin-top: 1px; } .cd-t { padding: 2px 12px; } .cd-t table { font-size: 12px; } .cd-t th, .cd-t td { padding: 0; line-height: 1.3; } .cd-t th[scope=row] { font-size: 11.5px; } }
+/* play vs fold (Review) */
+.bil { display: flex; flex-direction: column; gap: 10px; }
+.bil-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .bil-h h3 { margin: 0; } .bil-h > b { font: 700 16px/1.3 var(--display); margin-left: 6px; } .bil-h .grow { flex: 1; }
+.bil-say { margin: 0; font-size: 13px; line-height: 1.45; color: #c9c5bc; max-width: 95ch; }
+.bil-g { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 12px; } .bil-l { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bil .tile { background: var(--panel2); display: flex; flex-direction: column; justify-content: center; } .bil .tile .v small { font-size: .62em; font-weight: 600; color: var(--muted); } .bil .tile .sub { font-size: 12px; }
+.chart-wrap.bil-c { height: 230px; }
+.bil-tb { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bil-t td, .bil-t th { padding: 4px 8px; font-variant-numeric: tabular-nums; } .bil-t tr:last-child td { border-bottom: 0; } .bil-t .ci { font-size: 11px; }
+.bil-more { align-self: flex-start; font-size: 13px; }
+@media (max-width: 1100px) { .bil-g { grid-template-columns: 1fr; } }
 /* hand filter window (Review) */
 .hfm { width: min(1000px, 100%); max-height: calc(100vh - 60px); overflow: hidden; }
 .hf-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
@@ -1079,12 +1090,13 @@ function viewReview() {
   else if (u.kind === 'pf') list = list.filter(x => !x.post);
   else if (u.kind === 'post') list = list.filter(x => x.post);
   else if (u.kind === 'pfai') list = list.filter(x => x.acts.some(a => a.st === 0 && a.p === x.hero && a.ai));
-  if (u.hf && u.hf.length) list = list.filter(x => hfMatch(x, u.hf));
   else if (u.kind === 'fav') list = list.filter(x => S.prefs.favs[x.id]);
+  if (u.hf && u.hf.length) list = list.filter(x => hfMatch(x, u.hf));
   const sk = u.sort === 'ev' ? (x) => EVc(x, x.hero) : u.sort === 'net' ? (x) => NET(x, x.hero) : (x) => x.ts;
   if (u.sort === 'luck') u.sort = 'date';
   list = list.slice().sort((a, b) => (sk(a) - sk(b)) * u.dir || a.ts - b.ts);
   S.rvList = list;
+  h += bilHtml(list);
   const per = 100, pages = Math.max(1, Math.ceil(list.length / per)); u.page = Math.min(u.page, pages - 1);
   const evSum = list.reduce((x, y) => x + EVc(y, y.hero), 0);
   const th = (k, l) => '<th class="sort n" data-rvsort="' + k + '">' + l + (u.sort === k ? (u.dir < 0 ? ' ↓' : ' ↑') : '') + '</th>';
@@ -1233,6 +1245,7 @@ function viewSettings() {
 /*GTO*/
 /*CARDS*/
 /*HFILTERS*/
+/*BILAN*/
 /*HXPORT*/
 // ---------- render & events ----------
 const VIEWS = { tableau: viewDashboard, joueurs: viewPlayers, review: viewReview, leaks: viewLeaks, imports: viewImports, reglages: viewSettings };
@@ -1242,7 +1255,7 @@ function render() {
   document.querySelectorAll('#nav a, .rail .nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   const m = $('#main'); const sc = m.scrollTop;
   m.innerHTML = (S.seedBanner && v !== 'imports' ? '<div class="banner">Ton export Betclic du 11/11/2026 est chargé (' + fmtN(S.hands.length) + ' mains). <a href="#imports" style="color:var(--accent)">Importer d\'autres fichiers</a><button class="btn small" data-act="hideBanner" style="margin-left:auto">OK</button></div>' : '') + VIEWS[v]();
-  if (v === 'tableau') afterDashboard();
+  if (v === 'tableau') afterDashboard(); else if (v === 'review' && S.ui.review === 'hands') afterReview();
   m.scrollTop = sc;
   if (v === 'imports') bindDrop();
   renderStore(); hudWarm();

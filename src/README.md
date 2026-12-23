@@ -10,6 +10,7 @@ mkdir -p site && python3 build_pwa.py   # crée pwa_site/ (index.html, sw.js, ma
 - `engine.js` : lecture des historiques Betclic, pots, équités, EV
 - `hud.js` : HUD heads-up et 3 joueurs du Leak Finder, références perso
 - `extra.js` : fenêtres d'aide « ? », menus déroulants, onglet Multiplicateurs
+- `bil.js` : Review, bloc « Jouer ou folder ? » (rentabilité d'un groupe de mains)
 - `rp.js` / `rp.css` : replayer
 - `fm.js` : filtres
 - `gto.js` : table des valeurs GTO par main (générée par `gto/`)
