@@ -45,7 +45,7 @@ function buildSnaps(h) {
 }
 function openReplayer(list, idx, title) {
   if (!list || !list.length) return;
-  rpStop(); RP.list = list; RP.idx = Math.max(0, Math.min(idx || 0, list.length - 1)); RP.title = title || '';
+  rpStop(); RP.after = null; RP.list = list; RP.idx = Math.max(0, Math.min(idx || 0, list.length - 1)); RP.title = title || '';
   rpLoad(0); rpRender();
 }
 function rpLoad(step) {
@@ -53,7 +53,7 @@ function rpLoad(step) {
   RP.step = step === 'end' ? RP.snaps.length - 1 : 0;
 }
 function rpStop() { RP.playing = false; clearTimeout(RP.timer); }
-function rpClose() { rpStop(); RP.h = null; $('#modalRoot').innerHTML = ''; }
+function rpClose() { rpStop(); RP.h = null; const b = RP.after; RP.after = null; $('#modalRoot').innerHTML = ''; if (b) b(); }
 function rpTick() {
   if (!RP.playing || !RP.h) return;
   if (RP.step < RP.snaps.length - 1) { RP.step++; rpUpdate(); RP.timer = setTimeout(rpTick, 950 / RP.speed); }

@@ -289,6 +289,28 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .cd-leg { display: flex; justify-content: center; }
 @media (max-width: 760px) { .bar > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .bar > .seg button { white-space: nowrap; flex: none; } }
 @media (max-height: 720px) { .cd-side, #cdBody { gap: 5px; } .cd-say { padding: 5px 12px; } .cd-say > b { font-size: 15px; } .cd-say p { font-size: 11.5px; line-height: 1.32; margin-top: 1px; } .cd-t { padding: 2px 12px; } .cd-t table { font-size: 12px; } .cd-t th, .cd-t td { padding: 0; line-height: 1.3; } .cd-t th[scope=row] { font-size: 11.5px; } }
+/* opponents: stats table and sheet */
+.op-n { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; } .op-n:hover, tr.click:hover .op-n { color: var(--accent); }
+.op-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); } .op-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; } .op-leg .up2 { background: #f0883e; } .op-leg .dn2 { background: #38bdf8; }
+.op-t th, .op-t td { padding: 5px 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.op-s th { text-align: center; padding: 6px 8px 0; border-bottom: 0; color: #d6d3cc; } .op-t .gs { border-left: 1px solid var(--line); }
+.op-main th:first-child, .op-main td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); } .op-main tr.click:hover td:first-child { background: #1b1e22; }
+.op-g td, .op-main .op-g td:first-child { background: #1c1c1c; font-weight: 600; } .op-g td b { font-weight: 600; }
+.op-c b { font-weight: 600; font-size: 14px; } .op-c small { display: inline-block; min-width: 25px; margin-left: 5px; font-size: 10.5px; font-weight: 400; color: #7d7d7d; text-align: left; }
+.op-c.na, .op-c.few b { color: #6c6c6c; font-weight: 400; }
+.op-c.up2 b { color: #f0883e; font-weight: 700; } .op-c.up1 b { color: #d9b08c; } .op-c.dn2 b { color: #38bdf8; font-weight: 700; } .op-c.dn1 b { color: #9cc9dd; }
+.op-m { width: min(1080px, 100%); gap: 18px; padding: 18px 22px 22px; } .op-m h3 { margin: 0; font: 700 22px var(--display); } .op-m h4 { margin: 0 0 8px; font-size: 14.5px; font-weight: 700; } .op-m h4 .note { font-weight: 400; margin-left: 6px; } .op-m h5 { margin: 12px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); } .op-m p { margin: 0; }
+.op-tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.op-tips button { width: 100%; height: 100%; display: flex; gap: 14px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 9px 14px; font-size: 13px; line-height: 1.42; color: #c9c5bc; cursor: pointer; } .op-tips button:hover { border-color: #4a4a4a; }
+.op-tips small { color: #8a8a8a; } .op-tips button > span:last-child > b { color: var(--text); font-weight: 600; }
+.op-tv { flex: none; width: 66px; text-align: center; } .op-tv b { display: block; font: 700 21px/1.2 var(--display); } .op-tv small { margin: 0; font-size: 11px; text-align: center; }
+.op-tips.weak button { background: none; padding: 7px 14px; }
+.op-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; align-items: start; } .op-2 > div { min-width: 0; overflow-x: auto; }
+.op-m .op-t td { padding: 3px 6px; font-size: 13px; } .op-m .op-t th { padding: 3px 6px; } .op-m .op-t td:first-child { white-space: normal; } .op-m td[data-oph] { cursor: pointer; } .op-m td[data-oph]:hover { background: #262626; }
+.op-sp th { color: #d6d3cc; padding-top: 9px !important; border-bottom: 0; }
+.op-sh { display: grid; grid-template-columns: 200px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; } .op-sh > span small { color: var(--muted); margin-left: 4px; } .op-sh > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.op-sh button { border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 2px 7px; font-weight: 600; font-size: 13px; cursor: pointer; } .op-sh button:hover { border-color: var(--accent); } .op-sh button small { margin-left: 5px; font-weight: 400; font-size: 11px; color: #8a8a8a; }
+@media (max-width: 900px) { .op-tips, .op-2 { grid-template-columns: 1fr; } .op-sh { grid-template-columns: 1fr; gap: 4px; } }
 /* play vs fold (Review) */
 .bil { display: flex; flex-direction: column; gap: 10px; }
 .bil-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .bil-h h3 { margin: 0; } .bil-h > b { font: 700 16px/1.3 var(--display); margin-left: 6px; } .bil-h .grow { flex: 1; }
@@ -1033,6 +1055,7 @@ function viewStats() {
 }
 
 function viewPlayers() {
+  if (S.ui.pl.sub === 'stats') return viewOpps();
   const u = S.ui.pl; const hero = S.hero;
   let list = [...S.players.values()].filter(s => !s.hero);
   if (u.q) { const q = u.q.toLowerCase(); list = list.filter(s => s.name.toLowerCase().includes(q)); }
@@ -1046,12 +1069,12 @@ function viewPlayers() {
   const heroS = S.players.get(hero);
   const row = (s, isHero) => {
     const t = tagOf(s.name), ov = S.prefs.overrides[s.name] || '';
-    return '<tr><td>' + (isHero ? '★ ' : '') + '<b>' + esc(s.name) + '</b></td><td>' + (isHero ? '<span class="tag unknown">Hero</span>' : '<select data-ov="' + esc(s.name) + '" data-tag="' + t + '" data-tagl="' + (t === 'reg' ? 'Reg' : t === 'fish' ? 'Fish' : 'Inconnu') + '" aria-label="Statut de ' + esc(s.name) + '"><option value=""' + (!ov ? ' selected' : '') + '>Auto (' + (s.auto === 'reg' ? 'Reg' : s.auto === 'fish' ? 'Fish' : 'Inconnu') + ')</option><option value="reg"' + (ov === 'reg' ? ' selected' : '') + '>Toujours Reg</option><option value="fish"' + (ov === 'fish' ? ' selected' : '') + '>Toujours Fish</option></select>') + '</td>' +
+    return '<tr><td>' + (isHero ? '★ <b>' + esc(s.name) + '</b>' : '<button class="op-n" data-opp="' + esc(s.name) + '" title="Voir ses stats">' + esc(s.name) + '</button>') + '</td><td>' + (isHero ? '<span class="tag unknown">Hero</span>' : '<select data-ov="' + esc(s.name) + '" data-tag="' + t + '" data-tagl="' + (t === 'reg' ? 'Reg' : t === 'fish' ? 'Fish' : 'Inconnu') + '" aria-label="Statut de ' + esc(s.name) + '"><option value=""' + (!ov ? ' selected' : '') + '>Auto (' + (s.auto === 'reg' ? 'Reg' : s.auto === 'fish' ? 'Fish' : 'Inconnu') + ')</option><option value="reg"' + (ov === 'reg' ? ' selected' : '') + '>Toujours Reg</option><option value="fish"' + (ov === 'fish' ? ' selected' : '') + '>Toujours Fish</option></select>') + '</td>' +
       '<td class="n">' + fmtN(s.hands) + '</td><td class="n">' + fmtN(s.tours) + '</td><td class="n">' + fmtP(s.vpip / s.hands * 100) + '</td><td class="n">' + fmtP(s.pfr / s.hands * 100) + '</td><td class="n">' + (s.btnOpp ? fmtN(s.btnLimp) + '/' + fmtN(s.btnOpp) : '—') + '</td>' +
       '<td class="n ' + cls(s.cevHu) + '">' + fmtN(s.cevHu) + (isFinite(s.cevHuCi) ? '<span class="ci">±' + fmtN(s.cevHuCi) + '</span>' : '') + '</td><td class="n ' + cls(s.cev) + '">' + fmtN(s.cev) + (isFinite(s.cevCi) ? '<span class="ci">±' + fmtN(s.cevCi) + '</span>' : '') + '</td><td class="n mut">' + ago(s.last) + '</td>' +
       '<td class="n">' + (isHero ? '' : '<button class="btn small" data-lfwho="' + esc(s.name) + '">Leaks</button>') + '</td></tr>';
   };
-  let h = '<div class="bar"><input type="text" id="plq" placeholder="Rechercher un pseudo…" value="' + esc(u.q) + '" aria-label="Rechercher un pseudo" style="min-width:220px">' +
+  let h = '<div class="bar">' + plTabs() + '<input type="text" id="plq" placeholder="Rechercher un pseudo…" value="' + esc(u.q) + '" aria-label="Rechercher un pseudo" style="min-width:220px">' +
     [['all', 'Tous', all.length], ['reg', 'Reg', cnt.reg], ['fish', 'Fish', cnt.fish], ['unknown', 'Inconnus', cnt.unknown], ['man', 'Corrigés à la main', Object.keys(S.prefs.overrides).length]].map(([k, l, n]) => '<button class="chip ' + (u.tag === k ? 'on' : '') + '" data-pltag="' + k + '">' + (k === 'reg' || k === 'fish' || k === 'unknown' ? '<i class="dot ' + k + '"></i>' : '') + l + ' · ' + n + '</button>').join('') +
     '<div class="grow"></div><span class="note">Règle auto : ' + esc(ruleText()) + ' · <a href="#reglages" style="color:var(--accent)">modifier</a></span></div>';
   h += '<div class="panel" style="padding:0"><div class="scroll"><table><thead><tr>' + th('name', 'Pseudo') + '<th>Statut</th>' + th('hands', 'Mains', 1) + th('tours', 'Spins', 1) + th('vpip', 'VPIP', 1) + th('pfr', 'PFR', 1) + th('limp', 'Limp BTN', 1) + th('cevHu', 'cEV HU', 1) + th('cev', 'cEV', 1) + th('last', 'Vu', 1) + '<th></th></tr></thead><tbody>' +
@@ -1246,6 +1269,7 @@ function viewSettings() {
 /*CARDS*/
 /*HFILTERS*/
 /*BILAN*/
+/*OPPS*/
 /*HXPORT*/
 // ---------- render & events ----------
 const VIEWS = { tableau: viewDashboard, joueurs: viewPlayers, review: viewReview, leaks: viewLeaks, imports: viewImports, reglages: viewSettings };
@@ -1265,6 +1289,7 @@ function refresh() { recompute(); render(); }
 window.addEventListener('hashchange', () => { $('#main').scrollTop = 0; render(); });
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-rfq]')) S.ui.pl.sub = 'list';
   if (e.target.closest('[data-rfq]')) setTimeout(() => { const q = document.getElementById('tq'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
   if (FM.draft && $('.fm')) { fmClick(e); return; }
   if (e.target.closest('[data-fclr]')) { S.filters.pos = []; F = filtered(); render(); return; }

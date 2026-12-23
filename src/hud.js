@@ -64,28 +64,30 @@ function hudPre(h, me, add) {
   const vol = (k) => k !== 'fold' && k !== 'check', ag = (k) => k === 'raise' || k === 'shove';
   const first = (role) => { const p = h.players.find(z => z.pos === role); return p ? seq.find(x => x.p === p.name) : null; };
   const sbSide = (box) => {
-    add(box + 'VPIP', vol(f.k)); add(box + 'LIMP', f.k === 'limp'); add(box + 'O', f.k === 'raise'); add(box + 'OS', f.k === 'shove');
+    add(box + 'VPIP', vol(f.k)); add(box + 'FOLD', f.k === 'fold'); add(box + 'LIMP', f.k === 'limp'); add(box + 'O', f.k === 'raise'); add(box + 'OS', f.k === 'shove');
     if (f.k === 'limp') { const r = seq.slice(ix(f) + 1).find(x => x.p !== me); if (r && ag(r.k) && mine[1]) add(box + 'LF', mine[1].k === 'fold'); }
   };
   const bbSide = (box, o) => {
     if (!o || ix(o) > ix(f)) return;
-    if (o.k === 'limp') { add(box + 'ISO', f.k === 'raise'); add(box + 'ISOAI', f.k === 'shove'); }
+    if (o.k === 'limp') { add(box + 'ISOT', ag(f.k)); add(box + 'ISO', f.k === 'raise'); add(box + 'ISOAI', f.k === 'shove'); }
     else if (o.k === 'raise') { add(box + 'FVO', f.k === 'fold'); add(box + '3B', ag(f.k)); }
     else if (o.k === 'shove') add(box + 'FVOS', f.k === 'fold');
   };
   if (h.n === 2) { if (P === 'SB') sbSide('hu.SB.'); else bbSide('hu.BB.', first('SB')); return; }
   const bA = first('BTN'), sA = first('SB');
   if (P === 'BTN') {
-    add('3.BU.LIMP', f.k === 'limp'); add('3.BU.O', f.k === 'raise'); add('3.BU.OS', f.k === 'shove');
+    add('3.BU.FOLD', f.k === 'fold'); add('3.BU.LIMP', f.k === 'limp'); add('3.BU.O', f.k === 'raise'); add('3.BU.OS', f.k === 'shove');
     if (f.k === 'raise') { const ai = seq.slice(ix(f) + 1).find(x => x.p !== me && x.k === 'shove'); if (ai && mine[1] && ix(mine[1]) > ix(ai)) add('3.BU.OFAI', mine[1].k === 'fold'); }
-  } else if (P === 'SB') { if (bA && bA.k === 'fold') sbSide('3.SvB.'); else if (bA && bA.k === 'raise') add('3.SvBU.3B', ag(f.k)); }
+  } else if (P === 'SB') { if (bA && bA.k === 'fold') sbSide('3.SvB.'); else if (bA && bA.k === 'raise') { add('3.SvBU.3B', ag(f.k)); add('3.SvBU.FVO', f.k === 'fold'); } else if (bA && bA.k === 'shove') add('3.SvBU.FVOS', f.k === 'fold'); }
   else if (P === 'BB') {
     if (bA && bA.k === 'fold' && sA && sA.k !== 'fold') bbSide('3.BvS.', sA);
-    else if (bA && bA.k === 'raise' && sA && sA.k === 'fold') add('3.BvBU.3B', ag(f.k));
+    else if (bA && bA.k === 'raise' && sA && sA.k === 'fold') { add('3.BvBU.3B', ag(f.k)); add('3.BvBU.FVO', f.k === 'fold'); }
+    else if (bA && bA.k === 'shove' && sA && sA.k === 'fold') add('3.BvBU.FVOS', f.k === 'fold');
   }
 }
 
-function hudPost(h, me, g, add) {
+// strict (Stats adverses): no donk when the aggressor is already all-in, no "fold to probe" after his own check
+function hudPost(h, me, g, add, strict) {
   if (h.board.length < 3) return;
   const pre = h.acts.filter(a => a.st === 0);
   const folded = new Set(pre.filter(a => a.a === 'f').map(a => a.p)); if (folded.has(me)) return;
@@ -97,6 +99,7 @@ function hudPost(h, me, g, add) {
   const limped = !pfa; let A = limped ? alive[alive.length - 1] : pfa, L = A;
   for (let s = 1; s <= 3; s++) {
     const acts = h.acts.filter(a => a.st === s); if (!acts.length) break;
+    const ai = strict ? new Set(h.acts.filter(a => a.st < s && a.ai).map(a => a.p)) : new Set();
     const col = s === 1 ? (limped ? 'FL' : 'FR') : s === 2 ? 'T' : 'R', P = g + '.P.';
     let nB = 0, firstB = null, cbet = false, Achk = false, last = null;
     let myFirst = true, faced = false, iChk = false, myAggN = 0, facedR = false;
@@ -108,15 +111,15 @@ function hudPost(h, me, g, add) {
         if (myFirst && nB === 0) {
           const bet = a.a === 'b';
           if (A === me) add(P + 'CB.' + col, bet);
-          else if (A && !folded.has(A) && !acted.has(A)) add(P + 'DK.' + col, bet);
+          else if (A && !folded.has(A) && !acted.has(A)) { if (!ai.has(A)) add(P + 'DK.' + col, bet); }
           else if (A && Achk) add(P + 'BVX.' + col, bet);
-          if (s >= 2 && !A && L && L !== me && !folded.has(L) && !acted.has(L)) add(P + 'PROBE.' + col, bet);
+          if (s >= 2 && !A && L && L !== me && !folded.has(L) && !acted.has(L) && !ai.has(L)) add(P + 'PROBE.' + col, bet);
           if (a.a === 'x') iChk = true;
         }
         if (nB > 0 && !faced) {
           faced = true;
           if (nB === 1 && cbet && A !== me) { add(P + 'FVCB.' + col, a.a === 'f'); add(P + 'RVCB.' + col, a.a === 'r'); }
-          if (nB === 1 && s >= 2 && !A && me === L && firstB !== me) add(P + 'FVPROBE.' + col, a.a === 'f');
+          if (nB === 1 && s >= 2 && !A && me === L && firstB !== me && !(strict && iChk)) add(P + 'FVPROBE.' + col, a.a === 'f');
           if (iChk) add(P + 'XF.' + col, a.a === 'f');
         }
         if (myAggN && nB > myAggN && !facedR) { facedR = true; add(P + 'FVR.' + col, a.a === 'f'); }
