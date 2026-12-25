@@ -374,6 +374,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .op-sh { display: grid; grid-template-columns: 200px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; } .op-sh > span small { color: var(--muted); margin-left: 4px; } .op-sh > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .op-sh button { border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 2px 7px; font-weight: 600; font-size: 13px; cursor: pointer; } .op-sh button:hover { border-color: var(--accent); } .op-sh button small { margin-left: 5px; font-weight: 400; font-size: 11px; color: #8a8a8a; }
 @media (max-width: 900px) { .op-tips, .op-2 { grid-template-columns: 1fr; } .op-sh { grid-template-columns: 1fr; gap: 4px; } }
+@media (min-width: 1200px) { .grid6.st7 { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 /* play vs fold (Review) */
 .bil { display: flex; flex-direction: column; gap: 10px; }
 .bil-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .bil-h h3 { margin: 0; } .bil-h > b { font: 700 16px/1.3 var(--display); margin-left: 6px; } .bil-h .grow { flex: 1; }
@@ -1622,7 +1623,11 @@ function viewStats() {
   const pr = C.reduce((x, t) => x + t.profit, 0), bi = C.reduce((x, t) => x + t.bi, 0);
   const prEV = C.reduce((x, t) => x + t.evProfit, 0);
   const cmp = (real, theo, f) => '<div class="v ' + cls(real) + '">' + f(real) + '</div><div class="theo" title="Théorique : tes chips en EV (all-in sans chance) et le multiplicateur moyen de la grille Betclic, rakeback inclus">Théorique <b class="' + cls(theo) + '">' + f(theo) + '</b><br>Écart <b class="' + cls(real - theo) + '">' + (real - theo > 0 ? '+' : '') + f(real - theo) + '</b></div>';
-  let h = '<div class="grid6">' + [['Buy-in moyen', '<div class="v">' + fmtE(C.length ? bi / C.length : NaN, 2) + '</div>'], ['Temps joué', '<div class="v">' + Math.floor(hrs) + 'h ' + String(Math.round((hrs % 1) * 60)).padStart(2, '0') + 'm</div>'], ['Spins / h', '<div class="v">' + fmtN(hrs ? C.length / hrs : NaN, 1) + '</div>'],
+  // average length of a spin: first hand dealt -> end of hero's last hand (same start / end as the hours played)
+  const durOf = (T) => mean(T.map(t => (t.end - t.start) / 1000)), dur = (s) => { if (!isFinite(s)) return '—'; s = Math.round(s); return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'); };
+  const full = new Map(S.tours.map(t => [t.gid, t.hands.length])); // hand counts without the position filter
+  const durV = '<div class="v">' + dur(C.length ? durOf(C) : NaN) + '</div><div class="theo">' + (C.length ? fmtN(mean(C.map(t => full.get(t.gid) || t.hands.length)), 1) + ' mains par spin<br>' : '') + [1, 2, 3].map(p => [p, C.filter(t => t.place === p)]).filter(x => x[1].length).map(([p, T]) => '<span title="' + fmtN(T.length) + ' spins">' + (p === 1 ? '1er' : p + 'e') + ' <b>' + dur(durOf(T)) + '</b></span>').join('<br>') + '</div>';
+  let h = '<div class="grid6 st7">' + [['Buy-in moyen', '<div class="v">' + fmtE(C.length ? bi / C.length : NaN, 2) + '</div>'], ['Temps joué', '<div class="v">' + Math.floor(hrs) + 'h ' + String(Math.round((hrs % 1) * 60)).padStart(2, '0') + 'm</div>'], ['Spins / h', '<div class="v">' + fmtN(hrs ? C.length / hrs : NaN, 1) + '</div>'], ['Durée moy. / spin ' + qm('dur'), durV],
     ['Gain réel ' + qm('theo'), cmp(pr, prEV, (v) => fmtE(v, 2))], ['Gain / heure réel', cmp(hrs ? pr / hrs : NaN, hrs ? prEV / hrs : NaN, (v) => fmtE(v, 2))], ['ROI réel', cmp(bi ? pr / bi * 100 : NaN, bi ? prEV / bi * 100 : NaN, (v) => fmtP(v, 1))]].map(([l, v]) => '<div class="tile"><div class="l">' + l + '</div>' + v + '</div>').join('') + '</div>';
   // cEV by position
   const mode = S.ui.posMode; const nT = Math.max(1, F.T.length);
@@ -2271,6 +2276,10 @@ const HELP = {
     [null, '€/h', 'Profit par heure de jeu réelle à ce nombre de tables.'],
     [null, 'cEV', 'Chips EV par spin : montre si ta qualité de jeu baisse quand tu ouvres plus de tables.']] },
   fin: { t: 'Finishes', i: [[null, '1er / 2e / 3e', 'Part de tes spins terminés à chaque place. Sur un format à 3 où le gagnant prend tout, seule la 1re place compte (sauf grands multiplicateurs).']] },
+  dur: { t: 'Durée moyenne d\'un spin', i: [
+    [null, 'Durée', 'De ta première main jusqu\'à la fin de ta dernière main (tu gagnes ou tu es éliminé). L\'attente avant le début et le tirage du multiplicateur ne comptent pas. Betclic ne donne que l\'heure de début des mains : la dernière est comptée pour 20 secondes.'],
+    [null, '1er / 2e / 3e', 'La même moyenne selon ta place à l\'arrivée.'],
+    [null, 'Plusieurs tables', 'Chaque spin compte en entier, même si d\'autres étaient ouverts en même temps. C\'est pour ça que Spins / h peut être plus élevé que ce que la durée laisse penser.']] },
   theo: { t: 'Gain réel et théorique', i: [
     [null, 'Gain réel', 'Ce que tu as vraiment gagné, rakeback compris.'],
     [null, 'Théorique', 'Ce que tu aurais dû gagner : tes chips en EV et le multiplicateur moyen de la grille, rakeback compris (= EV profit).'],
@@ -3755,7 +3764,7 @@ function openSpin(gid) { const t = S.tours.find(z => z.gid === gid); if (t) open
 
 // ---------- installable app: linked hand-history folder, offline, backups ----------
 // new versions of the app itself (the folder sync only brings new hands)
-const APP = { v: 'ee6f9aa381', d: '23/12/2026 02:04', next: null };
+const APP = { v: '09aeaca828', d: '25/12/2026 18:15', next: null };
 async function checkApp() {
   try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); APP.next = j.v && j.v !== APP.v ? j : null; } } catch (e) { }
   renderSync(); return !!APP.next;

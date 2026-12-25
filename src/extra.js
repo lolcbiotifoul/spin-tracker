@@ -88,6 +88,10 @@ const HELP = {
     [null, '€/h', 'Profit par heure de jeu réelle à ce nombre de tables.'],
     [null, 'cEV', 'Chips EV par spin : montre si ta qualité de jeu baisse quand tu ouvres plus de tables.']] },
   fin: { t: 'Finishes', i: [[null, '1er / 2e / 3e', 'Part de tes spins terminés à chaque place. Sur un format à 3 où le gagnant prend tout, seule la 1re place compte (sauf grands multiplicateurs).']] },
+  dur: { t: 'Durée moyenne d\'un spin', i: [
+    [null, 'Durée', 'De ta première main jusqu\'à la fin de ta dernière main (tu gagnes ou tu es éliminé). L\'attente avant le début et le tirage du multiplicateur ne comptent pas. Betclic ne donne que l\'heure de début des mains : la dernière est comptée pour 20 secondes.'],
+    [null, '1er / 2e / 3e', 'La même moyenne selon ta place à l\'arrivée.'],
+    [null, 'Plusieurs tables', 'Chaque spin compte en entier, même si d\'autres étaient ouverts en même temps. C\'est pour ça que Spins / h peut être plus élevé que ce que la durée laisse penser.']] },
   theo: { t: 'Gain réel et théorique', i: [
     [null, 'Gain réel', 'Ce que tu as vraiment gagné, rakeback compris.'],
     [null, 'Théorique', 'Ce que tu aurais dû gagner : tes chips en EV et le multiplicateur moyen de la grille, rakeback compris (= EV profit).'],
