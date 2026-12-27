@@ -30,15 +30,15 @@ const HUD_BOX = {
 };
 const HUD_COLS = [['FL', 'F', 'hc', 'flop, pot limpé'], ['FR', 'F', 'ho', 'flop, pot relancé'], ['T', 'T', 'hg', 'turn'], ['R', 'R', 'hg', 'river']];
 const HUD_POST = [
-  ['CB', 'CB', 'C-bet', 'Tu étais l\'agresseur de la street d\'avant et tu mises quand personne n\'a misé avant toi. En pot limpé, l\'« agresseur » est le joueur qui parle en dernier.'],
-  ['FVR', 'FvR', 'Fold face à une relance', 'Tu as misé, on te relance et tu foldes.'],
-  ['XF', 'X/F', 'Check / fold', 'Tu checkes, quelqu\'un mise et tu foldes.'],
-  ['FVPROBE', 'FvPROBE', 'Fold face à une probe', 'Tu étais l\'agresseur, la street d\'avant a été checkée, on mise devant toi et tu foldes (turn, river).'],
-  ['FVCB', 'FvCB', 'Fold face au c-bet', 'L\'agresseur fait son c-bet et tu foldes.', 1],
-  ['RVCB', 'RvCB', 'Relance face au c-bet', 'L\'agresseur fait son c-bet et tu relances.'],
-  ['BVX', 'BvX', 'Mise après le check de l\'agresseur', 'L\'agresseur checke devant toi et tu mises.'],
+  ['CB', 'CB', 'C-bet', 'Flop : tu étais l\'agresseur préflop (ou le limpeur en pot limpé) et tu mises. Turn : tu as misé le flop et tu remises. River : 3e mise de suite.'],
+  ['FVR', 'FvR', 'Fold face à une relance', 'Tu as c-bet (ou continué à miser turn / river), on te relance et tu foldes.'],
+  ['XF', 'X/F', 'Check / fold', 'Flop : tu étais l\'agresseur (ou le limpeur), tu checkes, on mise et tu foldes. Turn et river : après avoir check-call toutes les streets d\'avant.'],
+  ['FVPROBE', 'FvPROBE', 'Fold face à une probe', 'Tu étais l\'agresseur (ou le limpeur) et tu as checké le flop. Turn : on mise et tu foldes. River : tu as payé la turn, on remise et tu foldes.'],
+  ['FVCB', 'FvCB', 'Fold face au c-bet', 'Flop : l\'agresseur (ou le limpeur) mise et tu foldes. Turn / river : tu as payé les streets d\'avant, il remise et tu foldes.', 1],
+  ['RVCB', 'RvCB', 'Relance face au c-bet', 'Mêmes situations que FvCB, mais tu relances (hors mises qui sont déjà à tapis).'],
+  ['BVX', 'BvX', 'Mise après le check de l\'agresseur', 'Flop : l\'agresseur (ou le limpeur) checke devant toi et tu mises. Turn / river : tu as payé la street d\'avant, il checke et tu mises.'],
   ['DK', 'Dk', 'Donk bet', 'Tu mises avant l\'agresseur, qui parle après toi.'],
-  ['PROBE', 'PROBE', 'Probe', 'La street d\'avant a été checkée par tout le monde et tu mises avant l\'agresseur (turn, river).']
+  ['PROBE', 'PROBE', 'Probe', 'BB, le flop a été checké par tout le monde. Turn : tu mises. River : tu as misé la turn et tu remises.']
 ];
 
 function hudPre(h, me, add) {
@@ -61,6 +61,8 @@ function hudPre(h, me, add) {
   }
   const mine = seq.filter(x => x.p === me); if (!mine.length) return;
   const f = mine[0], P = pos[me], ix = (x) => seq.indexOf(x);
+  const lvl = (o) => { let m = 0; for (const a of h.acts) { if (a.st !== 0) continue; if (a.p === o.p && (a.a === 'r' || a.a === 'b')) { m = a.n; break; } } return m; };
+  const can3 = (o) => stack[me] > lvl(o); // otherwise the open already puts him all-in: call or fold only
   const vol = (k) => k !== 'fold' && k !== 'check', ag = (k) => k === 'raise' || k === 'shove';
   const first = (role) => { const p = h.players.find(z => z.pos === role); return p ? seq.find(x => x.p === p.name) : null; };
   const sbSide = (box) => {
@@ -78,61 +80,80 @@ function hudPre(h, me, add) {
   if (P === 'BTN') {
     add('3.BU.FOLD', f.k === 'fold'); add('3.BU.LIMP', f.k === 'limp'); add('3.BU.O', f.k === 'raise'); add('3.BU.OS', f.k === 'shove');
     if (f.k === 'raise') { const ai = seq.slice(ix(f) + 1).find(x => x.p !== me && x.k === 'shove'); if (ai && mine[1] && ix(mine[1]) > ix(ai)) add('3.BU.OFAI', mine[1].k === 'fold'); }
-  } else if (P === 'SB') { if (bA && bA.k === 'fold') sbSide('3.SvB.'); else if (bA && bA.k === 'raise') { add('3.SvBU.3B', ag(f.k)); add('3.SvBU.FVO', f.k === 'fold'); } else if (bA && bA.k === 'shove') add('3.SvBU.FVOS', f.k === 'fold'); }
+  } else if (P === 'SB') { if (bA && bA.k === 'fold') sbSide('3.SvB.'); else if (bA && bA.k === 'raise') { if (can3(bA)) { add('3.SvBU.3B', ag(f.k)); add('3.SvBU.FVO', f.k === 'fold'); } else add('3.SvBU.FVOS', f.k === 'fold'); } else if (bA && bA.k === 'shove') add('3.SvBU.FVOS', f.k === 'fold'); }
   else if (P === 'BB') {
     if (bA && bA.k === 'fold' && sA && sA.k !== 'fold') bbSide('3.BvS.', sA);
-    else if (bA && bA.k === 'raise' && sA && sA.k === 'fold') { add('3.BvBU.3B', ag(f.k)); add('3.BvBU.FVO', f.k === 'fold'); }
+    else if (bA && bA.k === 'raise' && sA && sA.k === 'fold') { if (can3(bA)) { add('3.BvBU.3B', ag(f.k)); add('3.BvBU.FVO', f.k === 'fold'); } else add('3.BvBU.FVOS', f.k === 'fold'); }
     else if (bA && bA.k === 'shove' && sA && sA.k === 'fold') add('3.BvBU.FVOS', f.k === 'fold');
   }
 }
 
-// no donk or probe when the aggressor is already all-in, no "fold to probe" after his own check
+// Postflop: same definitions as the SpinPro PT4 HUDs (checked against their formulas and a 189 000-hand base).
+// 3-way: only flops seen by exactly two players. In a limped pot the "aggressor" is the player who limped.
+function hudLine(h, me) { // what this player did, street by street: 'XC' = check then call
+  const L = { A: ['', '', '', ''], open: [0, 0, 0, 0], can: [0, 0, 0, 0], first: [0, 0, 0, 0], raised: [0, 0, 0, 0], ai: [0, 0, 0, 0], n: [0, 0, 0, 0], donk: [0, 0, 0, 0], vs: ['', '', '', ''], limpers: 0, act: 0, pfa: null };
+  const out = new Set(), allin = new Set(); let prev = null, limp = 0;
+  for (let s = 0; s < 4; s++) {
+    if (s && h.board.length < s + 2) break;
+    const acts = h.acts.filter(a => a.st === s && a.a !== 'sb' && a.a !== 'bb' && a.a !== 'ante'), acted = new Set();
+    if (s === 0) for (const a of h.acts) if (a.st === 0 && a.ai && (a.a === 'sb' || a.a === 'bb')) allin.add(a.p);
+    L.n[s] = h.players.length - out.size;
+    let bets = 0, last = null, mine = false, seen = false;
+    for (const a of acts) {
+      const k = { f: 'F', x: 'X', c: 'C', b: 'B', r: 'R' }[a.a];
+      if (a.p === me) {
+        if (!seen) {
+          seen = true; L.first[s] = !acted.size;
+          if (s === 0) L.limpers = limp;
+          else if (!bets) { L.can[s] = 1; if (prev && prev !== me && !out.has(prev) && !acted.has(prev) && !allin.has(prev)) L.donk[s] = 1; }
+        }
+        if (bets && last !== me) { if (mine || s === 0) L.raised[s] = 1; if (allin.has(last)) L.ai[s] = 1; if (!mine && !L.vs[s]) L.vs[s] = last; }
+        L.A[s] += k; if (k === 'B') L.open[s] = 1;
+      }
+      if (k === 'F') out.add(a.p);
+      else if (k === 'B' || k === 'R') { bets++; last = a.p; if (a.p === me) mine = true; }
+      else if (k === 'C' && s === 0 && !bets) limp++;
+      if (a.ai) allin.add(a.p); acted.add(a.p);
+    }
+    if (out.has(me)) { if (s === 0) return null; break; }
+    if (s === 0) L.pfa = last;
+    prev = last;
+  }
+  return L;
+}
 function hudPost(h, me, g, add) {
   if (h.board.length < 3) return;
-  const pre = h.acts.filter(a => a.st === 0);
-  const folded = new Set(pre.filter(a => a.a === 'f').map(a => a.p)); if (folded.has(me)) return;
-  const posOf = {}; for (const p of h.players) posOf[p.name] = p.pos;
-  if (!(me in posOf)) return;
-  let pfa = null; for (const a of pre) if (a.a === 'r' || a.a === 'b') pfa = a.p;
-  const order = h.n === 2 ? ['BB', 'SB'] : ['SB', 'BB', 'BTN'];
-  const alive = h.players.map(p => p.name).filter(n => !folded.has(n)).sort((a, b) => order.indexOf(posOf[a]) - order.indexOf(posOf[b]));
-  const limped = !pfa; let A = limped ? alive[alive.length - 1] : pfa, L = A;
-  for (let s = 1; s <= 3; s++) {
-    const acts = h.acts.filter(a => a.st === s); if (!acts.length) break;
-    const ai = new Set(h.acts.filter(a => a.st < s && a.ai).map(a => a.p));
-    const col = s === 1 ? (limped ? 'FL' : 'FR') : s === 2 ? 'T' : 'R', P = g + '.P.';
-    let nB = 0, firstB = null, cbet = false, Achk = false, last = null;
-    let myFirst = true, faced = false, iChk = false, myAggN = 0, facedR = false;
-    const acted = new Set();
-    for (const a of acts) {
-      const agg = a.a === 'b' || a.a === 'r';
-      if (a.p === me) {
-        if (agg || a.a === 'c' || a.a === 'f') add(g + '.M.AF' + s, agg);
-        if (myFirst && nB === 0) {
-          const bet = a.a === 'b';
-          if (A === me) add(P + 'CB.' + col, bet);
-          else if (A && !folded.has(A) && !acted.has(A)) { if (!ai.has(A)) add(P + 'DK.' + col, bet); }
-          else if (A && Achk) add(P + 'BVX.' + col, bet);
-          if (s >= 2 && !A && L && L !== me && !folded.has(L) && !acted.has(L) && !ai.has(L)) add(P + 'PROBE.' + col, bet);
-          if (a.a === 'x') iChk = true;
-        }
-        if (nB > 0 && !faced) {
-          faced = true;
-          if (nB === 1 && cbet && A !== me) { add(P + 'FVCB.' + col, a.a === 'f'); add(P + 'RVCB.' + col, a.a === 'r'); }
-          if (nB === 1 && s >= 2 && !A && me === L && firstB !== me && !iChk) add(P + 'FVPROBE.' + col, a.a === 'f');
-          if (iChk) add(P + 'XF.' + col, a.a === 'f');
-        }
-        if (myAggN && nB > myAggN && !facedR) { facedR = true; add(P + 'FVR.' + col, a.a === 'f'); }
-        myFirst = false;
-      }
-      if (agg) { nB++; if (nB === 1) { firstB = a.p; cbet = a.p === A; } last = a.p; if (a.p === me) myAggN = nB; }
-      if (a.p === A && nB === 0 && a.a === 'x' && !acted.has(A)) Achk = true;
-      if (a.a === 'f') folded.add(a.p);
-      acted.add(a.p);
-    }
-    if (folded.has(me)) break;
-    A = last; if (last) L = last;
-  }
+  for (const s of [1, 2, 3]) for (const a of h.acts) if (a.st === s && a.p === me && (a.a === 'b' || a.a === 'r' || a.a === 'c' || a.a === 'f')) add(g + '.M.AF' + s, a.a === 'b' || a.a === 'r');
+  const L = hudLine(h, me); if (!L || L.n[1] !== 2) return;
+  const P = h.players.find(p => p.name === me), pos = P && P.pos, [p, f, t, r] = L.A, C = L.can, O = L.open;
+  const X = (k, opp, hit) => { if (opp) add(g + '.P.' + k, !!hit); };
+  const calls = (x) => x.split('C').length - 1, foldIn = (x) => x === 'F' || x === 'XF', raiseIn = (x) => /^X?R/.test(x);
+  const bbLimp = pos === 'BB' && L.limpers > 0 && !/R/.test(p) && !L.raised[0]; // limped to him in the BB, no raise
+  const limper = p === 'C' && !L.limpers && !L.pfa; // he limped first and nobody raised
+  const pfr = L.pfa === me, hu = g === 'hu';
+  // c-bet, turn barrel, river barrel
+  X('CB.FL', limper && C[1], O[1]); X('CB.FR', pfr && C[1], O[1]);
+  const b2 = f === 'B' && !L.donk[1] && p !== 'X';
+  X('CB.T', b2 && C[2], O[2]); X('CB.R', (limper || pfr) && f === 'B' && t === 'B' && C[3], O[3]);
+  X('FVR.FL', (hu ? !L.pfa : limper) && O[1] && L.raised[1], f === 'BF'); X('FVR.FR', pfr && O[1] && L.raised[1], f === 'BF');
+  X('FVR.T', (hu || pfr) && b2 && O[2] && L.raised[2], t === 'BF'); X('FVR.R', (hu || pfr && f === 'B') && t === 'B' && O[3] && L.raised[3], r === 'BF');
+  // check-fold: flop = the aggressor (or the limper) gives up; turn / river = after check-calling every street before
+  X('XF.FL', limper && /^X./.test(f), f === 'XF'); X('XF.FR', pfr && /^X./.test(f), f === 'XF');
+  for (const x of [f, t, r]) X('XA', /^X./.test(x), x === 'XF'); // any check-fold, only used by Stats adverses
+  X('XF.T', f === 'XC' && /^X./.test(t), t === 'XF'); X('XF.R', f === 'XC' && t === 'XC' && /^X./.test(r), r === 'XF');
+  // facing the c-bet, then the barrels
+  const v1 = L.pfa && !pfr && L.vs[1] === L.pfa, c1 = f === 'C' || f === 'XC', c2 = c1 && (t === 'C' || t === 'XC');
+  X('FVCB.FL', bbLimp && L.vs[1], foldIn(f)); X('FVCB.FR', v1, foldIn(f)); X('FVCB.T', c1 && L.vs[2], foldIn(t)); X('FVCB.R', c2 && L.vs[3], foldIn(r));
+  X('RVCB.FL', bbLimp && L.vs[1], raiseIn(f)); X('RVCB.FR', v1 && (hu || !L.ai[1] || raiseIn(f)), raiseIn(f));
+  X('RVCB.T', c1 && L.vs[2] && !L.ai[2], raiseIn(t)); X('RVCB.R', c2 && L.vs[3] && !L.ai[3], raiseIn(r));
+  // bet after the aggressor checks
+  X('BVX.FL', bbLimp && !L.first[1] && C[1], O[1]); X('BVX.FR', L.pfa && !pfr && !L.first[1] && C[1], O[1]);
+  X('BVX.T', c1 && !L.first[2] && C[2], O[2]); X('BVX.R', (t === 'C' || t === 'XC') && !L.first[3] && C[3], O[3]);
+  // donk, probe
+  X('DK.FL', bbLimp && L.first[1] && C[1], O[1]); X('DK.FR', L.pfa && L.donk[1], O[1]);
+  X('DK.T', c1 && L.donk[2], O[2]); X('DK.R', c2 && L.donk[3], O[3]);
+  X('PROBE.T', pos === 'BB' && !pfr && f === 'X' && L.first[2] && C[2], O[2]); X('PROBE.R', pos === 'BB' && !pfr && f === 'X' && t === 'B' && C[3], O[3]);
+  X('FVPROBE.T', (limper || pfr) && f === 'X' && L.vs[2] && t[0] !== 'X', t === 'F'); X('FVPROBE.R', (limper || pfr) && f === 'X' && t === 'C' && L.vs[3] && r[0] !== 'X', r === 'F');
 }
 
 function hudCompute(hs, pick) {

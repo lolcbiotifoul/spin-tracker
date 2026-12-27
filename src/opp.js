@@ -57,7 +57,7 @@ const OPS = [
   ['fc2', 'Fold au c-bet', 'Turn', 'Fold face au c-bet turn', opP('FVCB', 'T'), 'Il lâche à la turn : remets une 2e mise en bluff.', 'Il paie encore à la turn : ne bluffe pas la 2e mise, mise pour la valeur.'],
   ['fc3', 'Fold au c-bet', 'River', 'Fold face au c-bet river', opP('FVCB', 'R'), 'Il lâche à la river : bluffe plus la 3e mise.', 'Il paie la river : pas de bluff, mise plus fin pour la valeur.'],
   ['rc1', 'Postflop', 'Relance c-bet', 'Relance face au c-bet flop', opP('RVCB', 'FL', 'FR'), 'Il relance souvent les c-bets : c-bet moins tes mains sans valeur.', null],
-  ['xf', 'Postflop', 'Check-fold', 'Checke puis folde (toutes streets)', opP('XF', 'FL', 'FR', 'T', 'R'), 'Il check-folde beaucoup : mise quand il checke.', 'Il paie après avoir checké : moins de bluffs.'],
+  ['xf', 'Postflop', 'Check-fold', 'Checke puis folde (toutes streets)', ['hu.P.XA', '3.P.XA'], 'Il check-folde beaucoup : mise quand il checke.', 'Il paie après avoir checké : moins de bluffs.'],
   ['fr', 'Postflop', 'Fold vs relance', 'Mise puis folde face à une relance', opP('FVR', 'FL', 'FR', 'T', 'R'), 'Il mise puis folde : relance-le plus souvent en bluff.', 'Il ne folde pas quand on le relance : relance seulement pour la valeur.'],
   ['bx', 'Postflop', 'Mise si check', 'Mise quand l\'agresseur checke', opP('BVX', 'FL', 'FR', 'T', 'R'), 'Il attaque dès que tu checkes : checke plus de bonnes mains pour le piéger.', 'Il n\'attaque pas quand tu checkes : prends tes cartes gratuites.'],
   ['dk', 'Postflop', 'Donk', 'Mise avant l\'agresseur (donk)', opP('DK', 'FL', 'FR', 'T', 'R')],
@@ -104,7 +104,7 @@ function opGroups() { // totals of the pool: all, reg, fish
 const OP_PRE = /^(hu\.(SB|BB)|3\.\w+)\.[^.]+$/; // preflop keys carry a stack suffix (.a = all stacks)
 function opSum(M, keys, suf) {
   const r = { o: 0, x: 0, hs: [] }; if (!M) return r;
-  for (const k of keys) { const z = M.get(OP_PRE.test(k) && !/\.M\./.test(k) ? k + '.' + (suf || 'a') : k); if (z) { r.o += z.o; r.x += z.x; if (z.hs) r.hs.push(z.hs); } }
+  for (const k of keys) { const z = M.get(OP_PRE.test(k) && !/\.[MP]\./.test(k) ? k + '.' + (suf || 'a') : k); if (z) { r.o += z.o; r.x += z.x; if (z.hs) r.hs.push(z.hs); } }
   return r;
 }
 // pool average for a stat, weighted by HIS mix of situations (he may have been BB in HU more often than others)

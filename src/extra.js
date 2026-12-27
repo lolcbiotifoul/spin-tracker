@@ -105,7 +105,8 @@ const HELP = {
     [null, 'ISO, ISOAI', 'Face au limp : relance · tapis.'],
     [null, 'FvO, 3B, FvOS', 'Face à une open raise : fold · relance (3-bet, tapis compris). Face à un open shove : fold.'],
     [null, 'AF', 'Fréquence d\'agression flop / turn / river : (mises + relances) / (mises + relances + calls + folds).'],
-    [null, 'POST-F', 'Colonnes : F bleu = flop en pot limpé, F orange = flop en pot relancé, T = turn, R = river. CB = c-bet, FvR = fold face à une relance, X/F = check-fold, FvPROBE = fold face à une probe, FvCB / RvCB = fold / relance face au c-bet, BvX = mise quand l\'agresseur checke, Dk = donk bet, PROBE = mise après une street checkée.'],
+    [null, 'POST-F', 'Mêmes définitions que ton HUD PT4 SpinPro. Colonnes : F bleu = flop en pot limpé, F orange = flop en pot relancé, T = turn, R = river. À 3 joueurs, seuls les flops à deux joueurs comptent. Survole ou clique une case pour sa définition exacte.'],
+    [null, 'Écarts avec PT4', 'BvS FvO, BvS FvOS et SvBU 3B sont différents exprès : PT4 y ajoute les tapis adverses et les pots où le bouton a limpé. Ici, FvO et 3B ne comptent que les vraies relances, et FvOS que les tapis de la SB quand le bouton a foldé. Le PFR est divisé par toutes les mains où tu as eu à parler.'],
     [null, 'Couleurs', 'Vert = dans ta zone (référence ± écart toléré), rouge = trop haut, bleu = trop bas (plus vif quand l\'écart dépasse deux fois la tolérance), blanc = pas de référence, gris = trop peu d\'occasions. Un chiffre souligné utilise ta référence perso.']],
     f: 'Clique une case pour voir le détail, fixer ta propre référence (et sa tolérance) ou rejouer les mains concernées. Sans référence perso, la case est comparée aux regs (ou fish) de ta base dès qu\'ils ont 30 occasions. Survole un en-tête pour sa définition.' }
 };
